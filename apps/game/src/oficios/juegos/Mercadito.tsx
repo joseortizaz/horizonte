@@ -37,6 +37,7 @@ export function Mercadito({ onFin }: PropsJuego) {
   const [cantidad, setCantidad] = useState(20)
   const [precio, setPrecio] = useState(50)
   const [historial, setHistorial] = useState<Dia[]>([])
+  const [cerrado, setCerrado] = useState(false)
   const hoy = DIAS[dia]
   const visto = historial[dia]
   const caja = 500 + historial.reduce((s, d) => s + d.resultado, 0)
@@ -48,14 +49,41 @@ export function Mercadito({ onFin }: PropsJuego) {
     setHistorial((h) => [...h, { preparados: cantidad, precio, vendidos, resultado: ganancia(cantidad, precio, quieren) }])
   }
 
+  const total = historial.reduce((s, d) => s + d.resultado, 0)
+
   function siguiente() {
     if (dia === DIAS.length - 1) {
-      const total = historial.reduce((s, d) => s + d.resultado, 0)
-      const mejor = DIAS.reduce((s, d) => s + mejorDelDia(d.base), 0)
-      onFin({ desempeno: Math.max(0, Math.min(100, (total / mejor) * 100)), extra: { ganancia: total } })
+      setCerrado(true)
       return
     }
     setDia((d) => d + 1)
+  }
+
+  function terminar() {
+    const mejor = DIAS.reduce((s, d) => s + mejorDelDia(d.base), 0)
+    onFin({ desempeno: Math.max(0, Math.min(100, (total / mejor) * 100)), extra: { ganancia: total } })
+  }
+
+  if (cerrado) {
+    const mejorDia = historial.reduce((m, d, i) => (d.resultado > historial[m].resultado ? i : m), 0)
+    return (
+      <section className="juego">
+        <div className="juego-final">
+          <h3>Cierre del negocio</h3>
+          <p>
+            En tres días {total >= 0 ? 'ganaste' : 'perdiste'}{' '}
+            <strong className={total >= 0 ? 'mercado-gana' : 'mercado-pierde'}>RD${Math.abs(total)}</strong>. Empezaste con
+            RD$500 en caja y terminaste con <strong>RD${caja}</strong>.
+          </p>
+          <p>
+            Tu mejor día fue el <strong>{DIAS[mejorDia].nombre.toLowerCase()}</strong> ({DIAS[mejorDia].clima.toLowerCase()}).
+          </p>
+          <button className="creador-guardar" onClick={terminar}>
+            Continuar
+          </button>
+        </div>
+      </section>
+    )
   }
 
   return (

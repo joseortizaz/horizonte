@@ -38,17 +38,26 @@ export function usePartida(userId: string) {
     [userId]
   )
 
+  // Las subidas van en fila, una detrás de otra: si dos guardados salen casi a la vez
+  // (por ejemplo, la narrativa y el cambio de región al zarpar), el más viejo podría
+  // llegar último a Supabase y pisar al nuevo.
+  const fila = useRef<Promise<void>>(Promise.resolve())
+
   // Sube la copia local si quedó pendiente
-  const sincronizar = useCallback(async () => {
-    const copia = leerCopia<CopiaPartida>(clave)
-    if (!copia?.pendiente) return
-    if (await subir(copia.partida, copia.actualizada)) {
-      const ultima = leerCopia<CopiaPartida>(clave)
-      // Solo se marca como subida si nadie la cambió mientras tanto
-      if (ultima && ultima.actualizada === copia.actualizada) {
-        escribirCopia(clave, { ...ultima, pendiente: false })
+  const sincronizar = useCallback(() => {
+    const subirPendiente = async () => {
+      const copia = leerCopia<CopiaPartida>(clave)
+      if (!copia?.pendiente) return
+      if (await subir(copia.partida, copia.actualizada)) {
+        const ultima = leerCopia<CopiaPartida>(clave)
+        // Solo se marca como subida si nadie la cambió mientras tanto
+        if (ultima && ultima.actualizada === copia.actualizada) {
+          escribirCopia(clave, { ...ultima, pendiente: false })
+        }
       }
     }
+    fila.current = fila.current.then(subirPendiente, subirPendiente)
+    return fila.current
   }, [clave, subir])
 
   useEffect(() => {

@@ -30,6 +30,7 @@ const AVISO_POSICION_MS = 5000
 const RESOLUCION = 2
 const ALTO_COMPANERO = { gota: 70, chispa: 85, pluma: 75, coral: 55 } as const
 const ES_TACTIL = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
+const CASCO = 28 // el casco queda un poco más abajo del centro de la barca
 const FARO = { x: 119, y: -118 } // la torre del faro, respecto al centro de la isla central
 
 // Profundidad según la altura en pantalla: lo que está más abajo se dibuja delante
@@ -123,6 +124,9 @@ export class ArchipielagoScene extends Phaser.Scene {
   private talleres = new Set<string>()
   private resueltos: string[] = []
   private ultimaPosicionAvisada = new Phaser.Math.Vector2()
+  private ladoDeRodeo = 1
+  private mejorDistancia = Infinity
+  private sinAvance = 0
   private ultimoAviso = 0
   private escalaAvatar = 1
 
@@ -176,7 +180,7 @@ export class ArchipielagoScene extends Phaser.Scene {
       const p = posicionIslita(isla.angulo)
       const arte = ARTE_ISLAS[isla.id]
       const zona = this.dibujarIsla(isla.id, `isla-${isla.id}`, p.x, p.y, arte).zona
-      this.add
+      const nombre = this.add
         .text(p.x, p.y - arte.alto / 2 + 6, isla.nombre, this.estiloEtiqueta(20))
         .setOrigin(0.5, 1)
         .setDepth(PROF_ETIQUETA)
@@ -188,7 +192,8 @@ export class ArchipielagoScene extends Phaser.Scene {
         .setDepth(PROF_ETIQUETA)
       this.agregarInteractivo(isla.id, `mentor_${isla.id}`, mentor, DISTANCIA_ORILLA, false, p.x, p.y, zona)
       const marca = this.add
-        .text(mentor.x + 26, mentor.y - ALTO_PERSONAJE - 4, '★', { fontSize: '34px', color: '#ffd54f', stroke: '#7d6608', strokeThickness: 4 })
+        // Junto al nombre de la islita, sobre el agua, para que se vea bien encima de cualquier dibujo
+        .text(nombre.x + nombre.width / 2 + 20, nombre.y - nombre.height / 2, '★', { fontSize: '30px', color: '#ffd54f', stroke: '#7d6608', strokeThickness: 4 })
         .setOrigin(0.5)
         .setDepth(PROF_ETIQUETA)
         .setVisible(this.talleres.has(isla.id))
@@ -293,7 +298,7 @@ export class ArchipielagoScene extends Phaser.Scene {
         this.ignorarToque = false
         return
       }
-      this.destino = new Phaser.Math.Vector2(p.worldX, p.worldY)
+      this.fijarDestino(p.worldX, p.worldY)
       this.marcarDestino(p.worldX, p.worldY)
     })
 
@@ -381,7 +386,7 @@ export class ArchipielagoScene extends Phaser.Scene {
       } else {
         const angulo = Phaser.Math.Angle.Between(this.barca.x, this.barca.y, this.destino.x, this.destino.y)
         const avance = Math.min(VELOCIDAD * dt, distancia)
-        if (!this.mover(Math.cos(angulo) * avance, Math.sin(angulo) * avance)) this.destino = null
+        if (!this.navegarHacia(angulo, avance, distancia, dt)) this.destino = null
       }
     }
 
@@ -421,9 +426,43 @@ export class ArchipielagoScene extends Phaser.Scene {
   }
 
   // ¿Se puede navegar aquí? (agua, lejos de las orillas y dentro del mapa)
+  // ¿Se puede navegar aquí? Se mira el casco (un poco más abajo del centro de la barca),
+  // para que al pasar por el norte de una isla la barca no se monte sobre la arena.
   private enAgua(x: number, y: number) {
     if (x < 70 || y < 70 || x > ARCHIPIELAGO.ancho - 70 || y > ARCHIPIELAGO.alto - 70) return false
-    return this.zonas.every((zona) => !zona.contains(x, y))
+    return this.zonas.every((zona) => !zona.contains(x, y + CASCO))
+  }
+
+  private fijarDestino(x: number, y: number) {
+    this.destino = new Phaser.Math.Vector2(x, y)
+    this.mejorDistancia = Infinity
+    this.sinAvance = 0
+  }
+
+  // Navegar hacia un destino tocado: si una isla se interpone, la barca la rodea
+  // (siempre por el mismo lado, para no quedarse dudando) y se rinde si deja de acercarse.
+  private navegarHacia(angulo: number, avance: number, distancia: number, dt: number) {
+    if (distancia < this.mejorDistancia - 1) {
+      this.mejorDistancia = distancia
+      this.sinAvance = 0
+    } else if ((this.sinAvance += dt) > 12) {
+      return false
+    }
+    // Primero todos los giros hacia el lado de siempre; solo si no hay salida, hacia el otro
+    const giros = [25, 50, 75, 100, 125]
+    const intentos = [0, ...giros.map((g) => g * this.ladoDeRodeo), ...giros.map((g) => -g * this.ladoDeRodeo)]
+    for (const giro of intentos) {
+      const a = angulo + Phaser.Math.DegToRad(giro)
+      const dx = Math.cos(a) * avance
+      const dy = Math.sin(a) * avance
+      if (this.enAgua(this.barca.x + dx, this.barca.y + dy)) {
+        if (giro !== 0) this.ladoDeRodeo = Math.sign(giro)
+        if (dx !== 0) this.barca.setFlipX(dx < 0)
+        this.barca.setPosition(this.barca.x + dx, this.barca.y + dy)
+        return true
+      }
+    }
+    return false
   }
 
   private mover(dx: number, dy: number) {
@@ -506,7 +545,7 @@ export class ArchipielagoScene extends Phaser.Scene {
       } else {
         // Tocar algo lejano: navegar hasta su orilla (el punto más cercano a la barca)
         const meta = zona ? this.orillaCercana(zona) : { x, y }
-        this.destino = new Phaser.Math.Vector2(meta.x, meta.y)
+        this.fijarDestino(meta.x, meta.y)
         this.marcarDestino(meta.x, meta.y)
       }
     })
@@ -521,7 +560,7 @@ export class ArchipielagoScene extends Phaser.Scene {
   private orillaCercana(zona: Phaser.Geom.Polygon) {
     const p = puntoMasCercano(zona, this.barca.x, this.barca.y)
     const a = Math.atan2(this.barca.y - p.y, this.barca.x - p.x)
-    return { x: p.x + Math.cos(a) * 25, y: p.y + Math.sin(a) * 25 }
+    return { x: p.x + Math.cos(a) * 45, y: p.y + Math.sin(a) * 45 }
   }
 
   private interactivoCercano() {

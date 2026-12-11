@@ -20,6 +20,9 @@
 .game-container {
   flex: 1;
   min-height: 0;
+  /* Sin esto, el lienzo de 1600 px ensancha la página y aparece una barra horizontal */
+  min-width: 0;
+  overflow: hidden;
   /* Los gestos del dedo mueven al personaje, no la página */
   touch-action: none;
 }

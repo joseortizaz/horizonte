@@ -319,6 +319,12 @@ Eso fue valiente. Cada vez que respondes con tu voz, la Bruma pierde fuerza. # h
 //  EL FARO
 // ======================================================
 === faro ===
+{ faro_encendido && valor_guia == "":
+    // Partidas de las primeras versiones: el faro se encendió sin esta pregunta
+    El faro brilla con fuerza. Su luz te hace pensar en algo que quedó pendiente.
+    Con todo lo que recordaste... ¿qué quieres que guíe tu camino? # hablante: companero
+    -> elegir_guia
+}
 { faro_encendido:
     El faro brilla con fuerza. Desde aquí se ve toda la isla, sin Bruma.
     -> DONE
@@ -330,6 +336,9 @@ Eso fue valiente. Cada vez que respondes con tu voz, la Bruma pierde fuerza. # h
 }
 Colocas la concha, la huella y la semilla en sus huecos. El faro tiembla.
 Antes de encenderlo, piensa en algo: con todo lo que recordaste... ¿qué quieres que guíe tu camino? # hablante: companero
+-> elegir_guia
+
+= elegir_guia
 
 + [Las personas que me importan.]
     ~ valor_guia = "vinculos"
@@ -340,7 +349,11 @@ Antes de encenderlo, piensa en algo: con todo lo que recordaste... ¿qué quiere
 + [Ayudar a que el mundo sea un poco mejor.]
     ~ valor_guia = "contribucion"
 
-- Una luz dorada sube por la torre. La Bruma se retira como la marea cuando baja. # evento: encender-faro
+- { faro_encendido:
+    Buena brújula. La anoté en tu Bitácora. # hablante: companero
+    -> DONE
+}
+Una luz dorada sube por la torre. La Bruma se retira como la marea cuando baja. # evento: encender-faro
 ~ faro_encendido = true
 Tu brújula... ¡mira! La aguja empezó a moverse. # hablante: companero
 { conoce_a_marea:
@@ -626,7 +639,7 @@ Y además, eso no es para alguien como tú. Estudia lo que te digan y ya. # habl
     ~ respuesta_eco_oficios = "preguntar"
     Buena pregunta. Muchos "eso no es para ti" vienen de miedos o prejuicios, no de lo que tú puedes hacer. # hablante: companero
 
-- La niebla tiembla. El Eco repite "no da dinero, no es para ti"... cada vez más bajito, hasta que se deshace. # hablante: Eco
+- La niebla tiembla. El Eco repite "no da dinero, no es para ti"... cada vez más bajito, hasta que se deshace.
 ~ eco_oficios_resuelto = true
 Los Ecos de este archipiélago hablan de dinero y de lo que "le toca" a cada quien. Ahora ya sabes reconocerlos. # hablante: companero # evento: ocultar:eco
 -> DONE
