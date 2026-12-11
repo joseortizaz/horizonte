@@ -4,7 +4,8 @@ import { avatarSvg, svgADataUri } from '../../avatar/dibujo'
 import { IMAGENES } from '../../avatar/ilustrado'
 import type { AvatarIlustrado } from '../../avatar/ilustrado'
 import { COLOR_MAR } from '../arte/isla'
-import { faroPequenoSvg, personaSvg } from '../arte/barca'
+import { ARTE_ISLAS, IMAGEN_AGUA, IMAGEN_ISLA, IMAGEN_PERSONAJE } from '../arte/archipielago'
+import type { ArteIsla } from '../arte/archipielago'
 import { BARCA, CUBIERTA, vestirBarca } from '../arte/barcaIlustrada'
 import { velaActual } from '../estado'
 import type { Avatar } from '../../avatar/tipos'
@@ -15,20 +16,29 @@ import type { Partida, Posicion } from '../../partida/tipos'
 //  El jugador navega en su barca entre seis islitas (una por tipo de interés
 //  de Holland, colocadas en hexágono como en su modelo) y una roca central
 //  con el muelle de Brisa y el faro.
-//  Dibujos provisionales: se reemplazarán por la ilustración del archipiélago.
+//  Ilustraciones en game/arte/archipielago.ts.
 // ======================================================
 
 export const ARCHIPIELAGO = { ancho: 2190, alto: 1222 }
 export const MUNDO_ARCHIPIELAGO = 10 // marca de las posiciones guardadas en esta región
 
 const CENTRO = { x: 1095, y: 611 }
-const RADIO_ISLITA = 115
-const RADIO_CENTRAL = 120
+const ALTO_PERSONAJE = 74
+const DISTANCIA_ORILLA = 70 // a qué distancia de la orilla se puede hablar con quien vive en la islita
 const VELOCIDAD = 300
 const AVISO_POSICION_MS = 5000
 const RESOLUCION = 2
 const ALTO_COMPANERO = { gota: 70, chispa: 85, pluma: 75, coral: 55 } as const
 const ES_TACTIL = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
+const FARO = { x: 119, y: -118 } // la torre del faro, respecto al centro de la isla central
+
+// Profundidad según la altura en pantalla: lo que está más abajo se dibuja delante
+// (así la barca pasa por detrás de los edificios cuando navega al norte de una isla)
+const profundidad = (y: number) => 10 + y / 10
+const PROF_AGUA = 2
+const PROF_ETIQUETA = 300
+const PROF_COMPANERO = 310
+const PROF_AVISO = 320
 
 export const ISLITAS = [
   { id: 'realista', nombre: 'Astillero', mentor: 'Don Fermín', ropa: '#a04000', angulo: -120, arena: 0xe8c48a },
@@ -41,13 +51,39 @@ export const ISLITAS = [
 
 function posicionIslita(angulo: number) {
   const a = Phaser.Math.DegToRad(angulo)
-  return { x: CENTRO.x + Math.cos(a) * 640, y: CENTRO.y + Math.sin(a) * 340 }
+  return { x: CENTRO.x + Math.cos(a) * 640, y: CENTRO.y + Math.sin(a) * 380 }
 }
 
-// Punto sobre la orilla de una isla, del lado que mira al centro (o en el ángulo dado)
-function haciaCentro(x: number, y: number, distancia: number) {
-  const a = Math.atan2(CENTRO.y - y, CENTRO.x - x)
-  return { x: x + Math.cos(a) * distancia, y: y + Math.sin(a) * distancia }
+// Zona de una isla (donde la barca no entra), en coordenadas del mundo
+function zonaIsla(arte: ArteIsla, x: number, y: number) {
+  return new Phaser.Geom.Polygon(arte.zona.map(([px, py]) => new Phaser.Math.Vector2(x + px, y + py)))
+}
+
+// Distancia de un punto al borde de una zona (0 si está dentro)
+function distanciaAZona(zona: Phaser.Geom.Polygon, x: number, y: number) {
+  if (zona.contains(x, y)) return 0
+  return Phaser.Math.Distance.BetweenPoints({ x, y }, puntoMasCercano(zona, x, y))
+}
+
+function puntoMasCercano(zona: Phaser.Geom.Polygon, x: number, y: number) {
+  const p = zona.points
+  let mejor = { x: p[0].x, y: p[0].y }
+  let menor = Infinity
+  for (let i = 0; i < p.length; i++) {
+    const a = p[i]
+    const b = p[(i + 1) % p.length]
+    const dx = b.x - a.x
+    const dy = b.y - a.y
+    const t = Phaser.Math.Clamp(((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1), 0, 1)
+    const cx = a.x + t * dx
+    const cy = a.y + t * dy
+    const d = (cx - x) ** 2 + (cy - y) ** 2
+    if (d < menor) {
+      menor = d
+      mejor = { x: cx, y: cy }
+    }
+  }
+  return mejor
 }
 
 interface Interactivo {
@@ -56,9 +92,11 @@ interface Interactivo {
   x: number
   y: number
   radio: number
-  visual: Phaser.GameObjects.Image | Phaser.GameObjects.Text
+  visual: Phaser.GameObjects.Image | Phaser.GameObjects.Text | Phaser.GameObjects.Zone
   activo: boolean
   automatico: boolean
+  /** Si existe, se habla con él desde cualquier punto cerca de la orilla de esta zona */
+  zona?: Phaser.Geom.Polygon
 }
 
 export class ArchipielagoScene extends Phaser.Scene {
@@ -66,11 +104,12 @@ export class ArchipielagoScene extends Phaser.Scene {
   private avatarEnBarca!: Phaser.GameObjects.Image
   private companero!: Phaser.GameObjects.Image
   private faro!: Phaser.GameObjects.Image
+  private zonas: Phaser.Geom.Polygon[] = []
   private eco: Phaser.GameObjects.Image | null = null
   private indicadorBrisa!: Phaser.GameObjects.Text
   private avisoInteractuar!: Phaser.GameObjects.Text
   private marcasTaller = new Map<string, Phaser.GameObjects.Text>()
-  private brillos: Phaser.GameObjects.Ellipse[] = []
+  private brillos: Phaser.GameObjects.Image[] = []
   private interactivos: Interactivo[] = []
   private cercanoActual: Interactivo | null = null
   private flechas!: Phaser.Types.Input.Keyboard.CursorKeys
@@ -99,10 +138,17 @@ export class ArchipielagoScene extends Phaser.Scene {
     if (!this.textures.exists('companero')) this.load.image('companero', IMAGENES[avatar.companero])
     if (!this.textures.exists('eco')) this.load.image('eco', IMAGENES.eco)
     if (!this.textures.exists('barca')) this.load.image('barca', BARCA)
-    svg('faro-apagado', faroPequenoSvg(false))
-    svg('faro-encendido', faroPequenoSvg(true))
-    svg('brisa', personaSvg('#2874a6', '#d9a066', '#7b4a24'))
-    for (const i of ISLITAS) svg(`mentor-${i.id}`, personaSvg(i.ropa))
+    const imagen = (clave: string, url: string) => {
+      if (!this.textures.exists(clave)) this.load.image(clave, url)
+    }
+    for (const id of ['central', ...ISLITAS.map((i) => i.id)]) imagen(`agua-${id}`, IMAGEN_AGUA(id))
+    for (const i of ISLITAS) {
+      imagen(`isla-${i.id}`, IMAGEN_ISLA(i.id))
+      imagen(`mentor-${i.id}`, IMAGEN_PERSONAJE(`mentor-${i.id}`))
+    }
+    imagen('isla-central-apagado', IMAGEN_ISLA('central-apagado'))
+    imagen('isla-central-encendido', IMAGEN_ISLA('central-encendido'))
+    imagen('brisa', IMAGEN_PERSONAJE('brisa'))
   }
 
   create() {
@@ -114,73 +160,83 @@ export class ArchipielagoScene extends Phaser.Scene {
     this.faroEncendido = partida.faros.includes('oficios')
     this.talleres = new Set(ISLITAS.map((i) => i.id).filter((id) => this.resueltos.includes(`taller:${id}`)))
     this.interactivos = []
+    this.zonas = []
     this.brillos = []
     this.marcasTaller.clear()
     this.eco = null
 
     const camara = this.cameras.main
     camara.setBounds(0, 0, ARCHIPIELAGO.ancho, ARCHIPIELAGO.alto)
-    const centrar = () => camara.centerOn(CENTRO.x, CENTRO.y)
-    centrar()
-    this.scale.on('resize', centrar)
+    camara.centerOn(CENTRO.x, CENTRO.y)
 
     this.dibujarMar()
 
-    // --- Islitas ---
+    // --- Islitas: cada una con su edificio y quien trabaja allí ---
     for (const isla of ISLITAS) {
       const p = posicionIslita(isla.angulo)
-      this.dibujarIslita(p.x, p.y, RADIO_ISLITA, isla.arena, isla.nombre)
-      const lugarMentor = haciaCentro(p.x, p.y, RADIO_ISLITA - 30)
-      const mentor = this.add.image(lugarMentor.x, lugarMentor.y - 30, `mentor-${isla.id}`).setScale(0.5).setDepth(6)
+      const arte = ARTE_ISLAS[isla.id]
+      const zona = this.dibujarIsla(isla.id, `isla-${isla.id}`, p.x, p.y, arte).zona
       this.add
-        .text(lugarMentor.x, lugarMentor.y + 16, isla.mentor, this.estiloEtiqueta(15))
+        .text(p.x, p.y - arte.alto / 2 + 6, isla.nombre, this.estiloEtiqueta(20))
+        .setOrigin(0.5, 1)
+        .setDepth(PROF_ETIQUETA)
+      const mentor = this.add.image(p.x + arte.personaje.x, p.y + arte.personaje.y, `mentor-${isla.id}`).setOrigin(0.5, 1)
+      mentor.setScale(ALTO_PERSONAJE / mentor.height).setDepth(profundidad(p.y + arte.fondo) + 0.1)
+      this.add
+        .text(mentor.x, mentor.y + 2, isla.mentor, this.estiloEtiqueta(14))
         .setOrigin(0.5, 0)
-        .setDepth(6)
-      const muelle = haciaCentro(p.x, p.y, RADIO_ISLITA + 55)
-      this.agregarInteractivo(isla.id, `mentor_${isla.id}`, mentor, 120, false, muelle.x, muelle.y)
+        .setDepth(PROF_ETIQUETA)
+      this.agregarInteractivo(isla.id, `mentor_${isla.id}`, mentor, DISTANCIA_ORILLA, false, p.x, p.y, zona)
       const marca = this.add
-        .text(p.x + 50, p.y - 70, '★', { fontSize: '38px', color: '#ffd54f', stroke: '#7d6608', strokeThickness: 4 })
+        .text(mentor.x + 26, mentor.y - ALTO_PERSONAJE - 4, '★', { fontSize: '34px', color: '#ffd54f', stroke: '#7d6608', strokeThickness: 4 })
         .setOrigin(0.5)
-        .setDepth(7)
+        .setDepth(PROF_ETIQUETA)
         .setVisible(this.talleres.has(isla.id))
       this.marcasTaller.set(isla.id, marca)
     }
 
-    // --- Roca central: Brisa (muelle sur), faro (norte) y el letrero de regreso (oeste) ---
-    this.dibujarIslita(CENTRO.x, CENTRO.y, RADIO_CENTRAL, 0xd5c4a1, '')
-    this.add.rectangle(CENTRO.x, CENTRO.y + RADIO_CENTRAL + 10, 34, 70, 0x8b5a2b).setStrokeStyle(3, 0x3b2a1a).setDepth(3)
+    // --- Isla central: Brisa (orilla sur), el faro (noreste) y el letrero de regreso (oeste) ---
+    const central = ARTE_ISLAS.central
+    this.faro = this.dibujarIsla(
+      'central',
+      this.faroEncendido ? 'isla-central-encendido' : 'isla-central-apagado',
+      CENTRO.x,
+      CENTRO.y,
+      central
+    ).imagen
 
-    const brisa = this.add.image(CENTRO.x + 60, CENTRO.y + RADIO_CENTRAL - 55, 'brisa').setScale(0.5).setDepth(6)
-    this.add.text(brisa.x, brisa.y + 42, 'Brisa', this.estiloEtiqueta(15)).setOrigin(0.5, 0).setDepth(6)
-    this.agregarInteractivo('brisa', 'brisa', brisa, 140, false, CENTRO.x, CENTRO.y + RADIO_CENTRAL + 70)
+    const brisa = this.add.image(CENTRO.x + central.personaje.x, CENTRO.y + central.personaje.y, 'brisa').setOrigin(0.5, 1)
+    brisa.setScale(ALTO_PERSONAJE / brisa.height).setDepth(profundidad(CENTRO.y + central.fondo) + 0.1)
+    this.add.text(brisa.x, brisa.y + 2, 'Brisa', this.estiloEtiqueta(14)).setOrigin(0.5, 0).setDepth(PROF_ETIQUETA)
+    this.agregarInteractivo('brisa', 'brisa', brisa, 140, false, brisa.x, CENTRO.y + central.fondo + 50)
     this.indicadorBrisa = this.add
-      .text(brisa.x, brisa.y - 60, '!', { fontFamily: 'sans-serif', fontSize: '40px', fontStyle: 'bold', color: '#ffd54f', stroke: '#1c2833', strokeThickness: 6 })
+      .text(brisa.x, brisa.y - ALTO_PERSONAJE - 22, '!', { fontFamily: 'sans-serif', fontSize: '40px', fontStyle: 'bold', color: '#ffd54f', stroke: '#1c2833', strokeThickness: 6 })
       .setOrigin(0.5)
-      .setDepth(20)
+      .setDepth(PROF_AVISO)
       .setVisible(this.brisaEspera())
     this.tweens.add({ targets: this.indicadorBrisa, y: this.indicadorBrisa.y - 8, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' })
 
-    this.faro = this.add
-      .image(CENTRO.x - 20, CENTRO.y - 45, this.faroEncendido ? 'faro-encendido' : 'faro-apagado')
-      .setScale(0.6)
-      .setDepth(5)
-    this.agregarInteractivo('faro', 'faro_oficios', this.faro, 140, false, CENTRO.x, CENTRO.y - RADIO_CENTRAL - 60)
+    // El faro es parte del dibujo de la isla: una zona invisible lo hace tocable
+    const torre = this.add.zone(CENTRO.x + FARO.x, CENTRO.y + FARO.y, 60, 130)
+    this.agregarInteractivo('faro', 'faro_oficios', torre, 150, false, CENTRO.x + FARO.x + 20, CENTRO.y - 150)
 
     const letrero = this.add
-      .text(CENTRO.x - RADIO_CENTRAL + 10, CENTRO.y + 10, '◀ Raíces', this.estiloEtiqueta(17))
+      .text(CENTRO.x - 185, CENTRO.y + 30, '◀ Raíces', this.estiloEtiqueta(17))
       .setOrigin(0.5)
-      .setDepth(6)
-    this.agregarInteractivo('muelle', 'muelle_oficios', letrero, 120, false, CENTRO.x - RADIO_CENTRAL - 60, CENTRO.y + 10)
+      .setDepth(PROF_ETIQUETA)
+    this.agregarInteractivo('muelle', 'muelle_oficios', letrero, 130, false, CENTRO.x - 310, CENTRO.y + 30)
 
     if (this.faroEncendido) this.iluminarIslitas(0)
     this.actualizarEco()
 
     // --- Barca del jugador, su personaje y el compañero ---
     const inicio = this.posicionInicial(partida.posicion)
-    this.barca = this.add.image(inicio.x, inicio.y, 'barca').setScale(0.45).setDepth(9)
+    this.barca = this.add.image(inicio.x, inicio.y, 'barca').setScale(0.45).setDepth(profundidad(inicio.y))
     void vestirBarca(this, this.barca, velaActual())
     const forma = this.registry.get('avatarForma') as AvatarIlustrado | null
-    this.avatarEnBarca = this.add.image(inicio.x, inicio.y, 'avatar').setDepth(10)
+    // La cámara acompaña a la barca: el archipiélago es más grande que la pantalla
+    camara.startFollow(this.barca, true, 0.08, 0.08)
+    this.avatarEnBarca = this.add.image(inicio.x, inicio.y, 'avatar')
     if (avatarImagen && forma) {
       this.escalaAvatar = 80 / forma.altoReferencia
       this.avatarEnBarca.setOrigin(forma.piesX / forma.ancho, forma.piesY / forma.alto)
@@ -190,7 +246,7 @@ export class ArchipielagoScene extends Phaser.Scene {
     }
     this.avatarEnBarca.setScale(this.escalaAvatar)
     const alto = ALTO_COMPANERO[avatar.companero] ?? 70
-    this.companero = this.add.image(inicio.x - 70, inicio.y - 70, 'companero').setDepth(11)
+    this.companero = this.add.image(inicio.x - 70, inicio.y - 70, 'companero').setDepth(PROF_COMPANERO)
     this.companero.setScale(alto / this.companero.height)
     this.ultimaPosicionAvisada.set(inicio.x, inicio.y)
 
@@ -203,7 +259,7 @@ export class ArchipielagoScene extends Phaser.Scene {
         padding: ES_TACTIL ? { x: 16, y: 10 } : { x: 12, y: 6 },
       })
       .setOrigin(0.5)
-      .setDepth(20)
+      .setDepth(PROF_AVISO)
       .setVisible(false)
       .setInteractive({ useHandCursor: true })
     this.avisoInteractuar.on('pointerdown', () => {
@@ -223,7 +279,7 @@ export class ArchipielagoScene extends Phaser.Scene {
         strokeThickness: 4,
       })
       .setScrollFactor(0)
-      .setDepth(20)
+      .setDepth(PROF_AVISO)
 
     // --- Controles ---
     const teclado = this.input.keyboard!
@@ -285,7 +341,6 @@ export class ArchipielagoScene extends Phaser.Scene {
     const limpiar = () => {
       document.removeEventListener('focusin', alEnfocar)
       document.removeEventListener('focusout', alDesenfocar)
-      this.scale.off('resize', centrar)
       EventBus.off('dialogo-abierto', alAbrirDialogo)
       EventBus.off('dialogo-cerrado', alCerrarDialogo)
       EventBus.off('pausar', alAbrirDialogo)
@@ -336,7 +391,8 @@ export class ArchipielagoScene extends Phaser.Scene {
     // El personaje va de pie en la cubierta (la barca se voltea según hacia dónde navega)
     const lado = this.barca.flipX ? -1 : 1
     this.avatarEnBarca.setPosition(this.barca.x + CUBIERTA.x * 0.45 * lado, this.barca.y + CUBIERTA.y * 0.45 + meneo)
-    this.avatarEnBarca.setDepth(this.barca.depth + 0.5)
+    this.barca.setDepth(profundidad(this.barca.y))
+    this.avatarEnBarca.setDepth(this.barca.depth + 0.05)
     const suavidad = Math.min(1, dt * 4)
     this.companero.x += (this.barca.x - 80 - this.companero.x) * suavidad
     this.companero.y += (this.barca.y - 90 + Math.sin(time / 300) * 6 - this.companero.y) * suavidad
@@ -367,11 +423,7 @@ export class ArchipielagoScene extends Phaser.Scene {
   // ¿Se puede navegar aquí? (agua, lejos de las orillas y dentro del mapa)
   private enAgua(x: number, y: number) {
     if (x < 70 || y < 70 || x > ARCHIPIELAGO.ancho - 70 || y > ARCHIPIELAGO.alto - 70) return false
-    if (Phaser.Math.Distance.Between(x, y, CENTRO.x, CENTRO.y) < RADIO_CENTRAL + 45) return false
-    return ISLITAS.every((i) => {
-      const p = posicionIslita(i.angulo)
-      return Phaser.Math.Distance.Between(x, y, p.x, p.y) > RADIO_ISLITA + 45
-    })
+    return this.zonas.every((zona) => !zona.contains(x, y))
   }
 
   private mover(dx: number, dy: number) {
@@ -393,7 +445,7 @@ export class ArchipielagoScene extends Phaser.Scene {
   }
 
   private posicionInicial(guardada: Posicion | null) {
-    const muelle = { x: CENTRO.x, y: CENTRO.y + RADIO_CENTRAL + 110 }
+    const muelle = { x: CENTRO.x, y: CENTRO.y + ARTE_ISLAS.central.fondo + 60 }
     if (!guardada || guardada.mundo !== MUNDO_ARCHIPIELAGO) return muelle
     return this.enAgua(guardada.x, guardada.y) ? { x: guardada.x, y: guardada.y } : muelle
   }
@@ -412,18 +464,13 @@ export class ArchipielagoScene extends Phaser.Scene {
     }
   }
 
-  private dibujarIslita(x: number, y: number, r: number, arena: number, nombre: string) {
-    const g = this.add.graphics().setDepth(2)
-    g.fillStyle(0x7fd3f0, 0.45).fillCircle(x, y, r + 32)
-    g.fillStyle(arena, 1).fillCircle(x, y, r)
-    g.fillStyle(0x58a55c, 1).fillEllipse(x - r * 0.15, y - r * 0.25, r * 1.1, r * 0.8)
-    g.fillStyle(0x3d7d41, 1).fillCircle(x - r * 0.45, y - r * 0.35, r * 0.22)
-    if (nombre) {
-      g.fillStyle(0xfdf2e9, 1).fillRect(x - 28, y - 46, 56, 40)
-      g.fillStyle(0xa93226, 1).fillTriangle(x - 36, y - 46, x + 36, y - 46, x, y - 76)
-      g.lineStyle(3, 0x1c2833, 1).strokeRect(x - 28, y - 46, 56, 40)
-      this.add.text(x, y - r - 40, nombre, this.estiloEtiqueta(20)).setOrigin(0.5).setDepth(6)
-    }
+  // Agua clara de la orilla (debajo de la barca) + la isla con sus edificios (ordenada con la barca)
+  private dibujarIsla(id: string, textura: string, x: number, y: number, arte: ArteIsla) {
+    this.add.image(x, y, `agua-${id}`).setScale(arte.escala).setDepth(PROF_AGUA)
+    const imagen = this.add.image(x, y, textura).setScale(arte.escala).setDepth(profundidad(y + arte.fondo))
+    const zona = zonaIsla(arte, x, y)
+    this.zonas.push(zona)
+    return { imagen, zona }
   }
 
   private estiloEtiqueta(tamano: number): Phaser.Types.GameObjects.Text.TextStyle {
@@ -437,8 +484,17 @@ export class ArchipielagoScene extends Phaser.Scene {
     }
   }
 
-  private agregarInteractivo(id: string, nudo: string, visual: Interactivo['visual'], radio: number, automatico: boolean, x: number, y: number) {
-    const interactivo: Interactivo = { id, nudo, x, y, radio, visual, activo: true, automatico }
+  private agregarInteractivo(
+    id: string,
+    nudo: string,
+    visual: Interactivo['visual'],
+    radio: number,
+    automatico: boolean,
+    x: number,
+    y: number,
+    zona?: Phaser.Geom.Polygon
+  ) {
+    const interactivo: Interactivo = { id, nudo, x, y, radio, visual, activo: true, automatico, zona }
     this.interactivos.push(interactivo)
     visual.setInteractive({ useHandCursor: true })
     visual.on('pointerdown', () => {
@@ -448,15 +504,24 @@ export class ArchipielagoScene extends Phaser.Scene {
         this.destino = null
         this.interactuar(interactivo)
       } else {
-        // Tocar algo lejano: navegar hasta su muelle
-        this.destino = new Phaser.Math.Vector2(x, y)
-        this.marcarDestino(x, y)
+        // Tocar algo lejano: navegar hasta su orilla (el punto más cercano a la barca)
+        const meta = zona ? this.orillaCercana(zona) : { x, y }
+        this.destino = new Phaser.Math.Vector2(meta.x, meta.y)
+        this.marcarDestino(meta.x, meta.y)
       }
     })
   }
 
   private distanciaA(i: Interactivo) {
+    if (i.zona) return distanciaAZona(i.zona, this.barca.x, this.barca.y)
     return Phaser.Math.Distance.Between(this.barca.x, this.barca.y, i.x, i.y)
+  }
+
+  // Punto de agua junto a la orilla de una zona, del lado donde está la barca
+  private orillaCercana(zona: Phaser.Geom.Polygon) {
+    const p = puntoMasCercano(zona, this.barca.x, this.barca.y)
+    const a = Math.atan2(this.barca.y - p.y, this.barca.x - p.x)
+    return { x: p.x + Math.cos(a) * 25, y: p.y + Math.sin(a) * 25 }
   }
 
   private interactivoCercano() {
@@ -480,7 +545,7 @@ export class ArchipielagoScene extends Phaser.Scene {
   }
 
   private marcarDestino(x: number, y: number) {
-    const anillo = this.add.circle(x, y, 14).setStrokeStyle(3, 0xffffff, 0.9).setDepth(8)
+    const anillo = this.add.circle(x, y, 14).setStrokeStyle(3, 0xffffff, 0.9).setDepth(PROF_AVISO)
     this.tweens.add({ targets: anillo, scale: 2, alpha: 0, duration: 500, onComplete: () => anillo.destroy() })
   }
 
@@ -494,7 +559,7 @@ export class ArchipielagoScene extends Phaser.Scene {
     // A la derecha del faro, en el canal hacia el taller de colores
     const x = CENTRO.x + 270
     const y = CENTRO.y - 20
-    this.eco = this.add.image(x, y, 'eco').setDepth(9).setAlpha(0)
+    this.eco = this.add.image(x, y, 'eco').setDepth(profundidad(y + 60)).setAlpha(0)
     this.eco.setScale(170 / this.eco.height)
     this.tweens.add({ targets: this.eco, alpha: 0.85, duration: 1200 })
     this.tweens.add({ targets: this.eco, y: y - 8, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' })
@@ -526,16 +591,38 @@ export class ArchipielagoScene extends Phaser.Scene {
   private iluminarIslitas(duracion: number) {
     for (const isla of ISLITAS) {
       const p = posicionIslita(isla.angulo)
-      const brillo = this.add.ellipse(p.x, p.y, (RADIO_ISLITA + 50) * 2, (RADIO_ISLITA + 50) * 2, 0xfff3b0, 0).setDepth(1.5)
-      this.tweens.add({ targets: brillo, fillAlpha: 0.35, duration: Math.max(1, duracion), delay: duracion ? ISLITAS.indexOf(isla) * 200 : 0 })
+      const borde = Phaser.Geom.Rectangle.FromPoints(zonaIsla(ARTE_ISLAS[isla.id], p.x, p.y).points)
+      const brillo = this.add
+        .image(borde.centerX, borde.centerY, this.texturaResplandor())
+        .setDisplaySize(borde.width * 1.35, borde.height * 1.6)
+        .setDepth(PROF_AGUA - 0.5)
+        .setAlpha(0)
+      this.tweens.add({ targets: brillo, alpha: 1, duration: Math.max(1, duracion), delay: duracion ? ISLITAS.indexOf(isla) * 200 : 0 })
       this.brillos.push(brillo)
     }
+  }
+
+  // Luz suave (degradado radial) que rodea las islitas cuando el faro está encendido
+  private texturaResplandor() {
+    const clave = 'resplandor-islita'
+    if (!this.textures.exists(clave)) {
+      const lienzo = this.textures.createCanvas(clave, 256, 256)!
+      const ctx = lienzo.getContext()
+      const g = ctx.createRadialGradient(128, 128, 20, 128, 128, 128)
+      g.addColorStop(0, 'rgba(255, 243, 176, 0.55)')
+      g.addColorStop(0.6, 'rgba(255, 243, 176, 0.25)')
+      g.addColorStop(1, 'rgba(255, 243, 176, 0)')
+      ctx.fillStyle = g
+      ctx.fillRect(0, 0, 256, 256)
+      lienzo.refresh()
+    }
+    return clave
   }
 
   private encenderFaro() {
     if (this.faroEncendido) return
     this.faroEncendido = true
-    this.faro.setTexture('faro-encendido')
+    this.faro.setTexture('isla-central-encendido')
     this.iluminarIslitas(800)
     this.indicadorBrisa.setVisible(true)
     EventBus.emit('faro-encendido', 'oficios')
