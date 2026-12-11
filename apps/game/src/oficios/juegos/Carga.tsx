@@ -4,6 +4,8 @@ import type { PropsJuego } from '../TallerOficio'
 // Capitanía (convencional): repartir la carga en el muelle correcto, con atención al detalle.
 // Regla: cada caja va al muelle de su figura (● Norte, ▲ Sur, ■ Este),
 // salvo las marcadas como FRÁGIL, que van siempre a Revisión.
+// Los botones solo dicen el nombre del muelle: hay que aplicar la regla, consultando
+// la «Tabla del puerto» si hace falta (así trabaja quien sigue un procedimiento).
 const MUELLES = [
   { id: 'norte', nombre: 'Norte', figura: '●' },
   { id: 'sur', nombre: 'Sur', figura: '▲' },
@@ -115,18 +117,35 @@ export function Carga({ onFin }: PropsJuego) {
       <p className="juego-marcador">
         Caja {i + 1} de {TOTAL} · Aciertos: {aciertos} · Tiempo: {restante} s
       </p>
-      <div className="carga-caja" style={{ borderColor: caja.color }}>
-        <span className="carga-figura" style={{ color: caja.color }}>
-          {caja.figura}
-        </span>
-        <span className="carga-codigo">{caja.codigo}</span>
-        {caja.fragil && <span className="carga-fragil">FRÁGIL</span>}
+      <div className="carga-mesa">
+        <div className="carga-caja" style={{ borderColor: caja.color }}>
+          <span className="carga-figura" style={{ color: caja.color }}>
+            {caja.figura}
+          </span>
+          <span className="carga-codigo">{caja.codigo}</span>
+          {caja.fragil && <span className="carga-fragil">FRÁGIL</span>}
+        </div>
+        <table className="carga-tabla">
+          <caption>Tabla del puerto</caption>
+          <tbody>
+            {MUELLES.slice(0, 3).map((m) => (
+              <tr key={m.id}>
+                <td className="carga-tabla-figura">{m.figura}</td>
+                <td>{m.nombre}</td>
+              </tr>
+            ))}
+            <tr>
+              <td className="carga-tabla-fragil">FRÁGIL</td>
+              <td>Revisión</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
       <p className={'carga-aviso ' + (aviso ? (aviso.ok ? 'ok' : 'error') : '')}>{aviso?.texto ?? ' '}</p>
       <div className="carga-muelles">
         {MUELLES.map((m) => (
           <button key={m.id} className="opcion" onClick={() => enviar(m.id)}>
-            <span className="carga-figura-boton">{m.figura}</span> {m.nombre}
+            {m.nombre}
           </button>
         ))}
       </div>
