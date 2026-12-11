@@ -61,12 +61,12 @@ En tu mano hay una brújula. Su aguja no apunta a ningún lado.
 ¡Eh, despierta! Llegamos. Bueno... creo que llegamos. # hablante: companero
 Soy tu compañero de viaje. No sé muy bien cómo vine a parar contigo, pero aquí estoy. # hablante: companero
 
-* [¿Dónde estamos?]
++ [¿Dónde estamos?]
     Es una isla. Hay un letrero medio borrado que dice "Raíces". # hablante: companero
-* [¿Por qué mi brújula no funciona?]
++ [¿Por qué mi brújula no funciona?]
     ~ curiosidad += 1
     Dicen que las brújulas se apagan cuando la Bruma se le mete a uno en la cabeza. # hablante: companero
-* [Tengo un mal presentimiento...]
++ [Tengo un mal presentimiento...]
     Es normal sentirse así en un lugar nuevo. Vamos con calma, que yo voy contigo. # hablante: companero
 
 - Mira, en la orilla hay alguien con un bastón. Quizá sepa dónde estamos. # hablante: companero
@@ -93,14 +93,14 @@ Vaya, vaya... Un Navegante con la brújula en blanco. # hablante: Marea
 Hacía muchas mareas que nadie llegaba a la Isla de las Raíces. # hablante: Marea
 ¿Qué te trajo hasta aquí? # hablante: Marea
 
-* [Vine a buscar respuestas.]
++ [Vine a buscar respuestas.]
     ~ motivo_llegada = "respuestas"
     ~ curiosidad += 1
     Respuestas... Primero tendrás que aprender a hacer buenas preguntas. # hablante: Marea
-* [La verdad, no lo sé. Simplemente llegué.]
++ [La verdad, no lo sé. Simplemente llegué.]
     ~ motivo_llegada = "no-se"
     No saber también es un buen comienzo. A la Bruma no le gusta la gente que se atreve a admitirlo. # hablante: Marea
-* [Me dijeron que tenía que venir.]
++ [Me dijeron que tenía que venir.]
     ~ motivo_llegada = "otros"
     Ah... un Eco. Muchos llegan empujados por voces ajenas. Aquí aprenderás a distinguir cuál es la tuya. # hablante: Marea
 
@@ -112,9 +112,9 @@ Pero el faro no se enciende con fuerza, sino con memoria. # hablante: Marea
     Por la isla hay tres Recuerdos perdidos. Son tuyos, aunque todavía no lo sepas. # hablante: Marea
 }
 
-* [¿Recuerdos míos? ¿Cómo pueden estar aquí?]
++ [¿Recuerdos míos? ¿Cómo pueden estar aquí?]
     Esta isla guarda lo que te formó: personas, momentos, gustos. Todo lo que traes contigo sin darte cuenta. # hablante: Marea
-* [¿Y si no me gusta lo que encuentre?]
++ [¿Y si no me gusta lo que encuentre?]
     ~ curiosidad += 1
     Entonces sabrás qué quieres cambiar. Eso también es una raíz. # hablante: Marea
 
@@ -132,13 +132,13 @@ Así que fuiste tú quien encendió el faro... # hablante: Marea
 Soy Marea, la guardiana de esta isla. Pocas veces alguien llega tan lejos sin que nadie le muestre el camino. # hablante: Marea
 Dime, ¿qué te trajo hasta aquí? # hablante: Marea
 
-* [Vine a buscar respuestas.]
++ [Vine a buscar respuestas.]
     ~ motivo_llegada = "respuestas"
     ~ curiosidad += 1
-* [La verdad, no lo sé. Simplemente llegué.]
++ [La verdad, no lo sé. Simplemente llegué.]
     ~ motivo_llegada = "no-se"
     No saber también es un buen comienzo. # hablante: Marea
-* [Me dijeron que tenía que venir.]
++ [Me dijeron que tenía que venir.]
     ~ motivo_llegada = "otros"
     Muchos llegan empujados por voces ajenas. Lo importante es que el faro lo encendiste tú. # hablante: Marea
 
@@ -184,13 +184,13 @@ Entre las piedras brilla una concha. Al tocarla, escuchas una voz conocida, leja
 Es el recuerdo de alguien que te enseñó algo importante.
 ¿Quién fue? # hablante: companero
 
-* [Alguien de mi familia.]
++ [Alguien de mi familia.]
     ~ persona_importante = "familia"
-* [Un maestro o una maestra.]
++ [Un maestro o una maestra.]
     ~ persona_importante = "docente"
-* [Un amigo o una amiga.]
++ [Un amigo o una amiga.]
     ~ persona_importante = "amistad"
-* [Aprendí casi todo por mi cuenta.]
++ [Aprendí casi todo por mi cuenta.]
     ~ persona_importante = "yo"
 
 - { persona_importante == "yo":
@@ -200,13 +200,13 @@ Es el recuerdo de alguien que te enseñó algo importante.
 }
 ¿Y qué fue lo más valioso que aprendiste? # hablante: companero
 
-* [A no rendirme.]
++ [A no rendirme.]
     ~ valor_raiz = "perseverancia"
-* [A tratar bien a los demás.]
++ [A tratar bien a los demás.]
     ~ valor_raiz = "empatia"
-* [A pensar por mi cuenta.]
++ [A pensar por mi cuenta.]
     ~ valor_raiz = "autonomia"
-* [A cumplir con lo que me toca.]
++ [A cumplir con lo que me toca.]
     ~ valor_raiz = "responsabilidad"
 
 - Guardas la concha. La Bruma se aclara un poco.
@@ -223,20 +223,20 @@ En una roca hay una huella del tamaño exacto de tu pie.
 Al verla recuerdas un momento en que te sentiste orgulloso u orgullosa de ti.
 ¿De qué se trataba? # hablante: companero
 
-* [Algo que logré en los estudios.]
++ [Algo que logré en los estudios.]
     ~ fuente_orgullo = "estudios"
-* [Algo que hice por otra persona.]
++ [Algo que hice por otra persona.]
     ~ fuente_orgullo = "ayudar"
-* [Algo que creé: un dibujo, una canción, un proyecto...]
++ [Algo que creé: un dibujo, una canción, un proyecto...]
     ~ fuente_orgullo = "crear"
-* [Un reto que superé aunque me daba miedo.]
++ [Un reto que superé aunque me daba miedo.]
     ~ fuente_orgullo = "valentia"
 
 - No importa lo grande que fue, sino lo que dice de ti. ¿Qué dice? # hablante: companero
 
-* [Que soy capaz.]
-* [Que me importan los demás.]
-* [Que puedo con más de lo que creo.]
++ [Que soy capaz.]
++ [Que me importan los demás.]
++ [Que puedo con más de lo que creo.]
 
 - Lo voy a recordar. Y tú también deberías. # hablante: companero
 La huella se ilumina y se desprende de la roca como una piedra pequeña. La guardas.
@@ -252,15 +252,15 @@ La huella se ilumina y se desprende de la roca como una piedra pequeña. La guar
 Una semilla dorada late bajo la arena, como si tuviera corazón.
 Esta semilla brilla con eso que te hace perder la noción del tiempo. ¿Qué es? # hablante: companero
 
-* [Crear: arte, música, escribir, diseñar.]
++ [Crear: arte, música, escribir, diseñar.]
     ~ interes = "artistico"
-* [Entender cómo funcionan las cosas: ciencia, tecnología, números.]
++ [Entender cómo funcionan las cosas: ciencia, tecnología, números.]
     ~ interes = "investigador"
-* [Estar con gente: ayudar, enseñar, escuchar.]
++ [Estar con gente: ayudar, enseñar, escuchar.]
     ~ interes = "social"
-* [Usar las manos y el cuerpo: deporte, construir, reparar.]
++ [Usar las manos y el cuerpo: deporte, construir, reparar.]
     ~ interes = "realista"
-* [Organizar, liderar, emprender proyectos.]
++ [Organizar, liderar, emprender proyectos.]
     ~ interes = "emprendedor"
 
 - Eso que te apasiona puede convertirse en un camino. Algún día lo exploraremos en el Archipiélago de los Oficios. # hablante: companero
@@ -287,27 +287,27 @@ Una figura gris, hecha de niebla, te corta el paso. Habla con muchas voces a la 
 ¿Para qué buscas recuerdos? Eso no sirve para nada. # hablante: Eco
 Mejor haz lo que todos esperan de ti. Es más fácil. # hablante: Eco
 
-* [Tal vez tengas razón...]
++ [Tal vez tengas razón...]
     ~ respuesta_eco = "dudar"
     ¿Ves? Ni siquiera tú confías en ti. # hablante: Eco
     No le hagas caso. Los Ecos repiten frases que escuchamos tantas veces que parecen nuestras. # hablante: companero
     ¿Esa voz es tuya, o de alguien más? # hablante: companero
-    ** [No es mía. La he escuchado de otros.]
-    ** [No lo sé... pero no quiero que decida por mí.]
+    ++ [No es mía. La he escuchado de otros.]
+    ++ [No lo sé... pero no quiero que decida por mí.]
     -- Entonces respóndele con tu propia voz. # hablante: companero
     -> responder
-* [Esa voz no es mía.]
++ [Esa voz no es mía.]
     ~ respuesta_eco = "firme"
     -> responder
-* [¿Y quién eres tú para decirme eso?]
++ [¿Y quién eres tú para decirme eso?]
     ~ respuesta_eco = "cuestionar"
     ~ curiosidad += 1
     -> responder
 
 = responder
-* [Voy a decidir mi propio camino.]
-* [Puedo escuchar consejos, pero la decisión es mía.]
-* [Prefiero equivocarme por mí que acertar por otros.]
++ [Voy a decidir mi propio camino.]
++ [Puedo escuchar consejos, pero la decisión es mía.]
++ [Prefiero equivocarme por mí que acertar por otros.]
 
 - El Eco tiembla, se deshace en jirones y se pierde entre la Bruma.
 ~ eco_resuelto = true
@@ -331,13 +331,13 @@ Eso fue valiente. Cada vez que respondes con tu voz, la Bruma pierde fuerza. # h
 Colocas la concha, la huella y la semilla en sus huecos. El faro tiembla.
 Antes de encenderlo, piensa en algo: con todo lo que recordaste... ¿qué quieres que guíe tu camino? # hablante: companero
 
-* [Las personas que me importan.]
++ [Las personas que me importan.]
     ~ valor_guia = "vinculos"
-* [Hacer lo que me apasiona.]
++ [Hacer lo que me apasiona.]
     ~ valor_guia = "pasion"
-* [Superarme cada día.]
++ [Superarme cada día.]
     ~ valor_guia = "superacion"
-* [Ayudar a que el mundo sea un poco mejor.]
++ [Ayudar a que el mundo sea un poco mejor.]
     ~ valor_guia = "contribucion"
 
 - Una luz dorada sube por la torre. La Bruma se retira como la marea cuando baja. # evento: encender-faro
@@ -378,17 +378,17 @@ La barca está lista. Al norte, entre la niebla que se disipa, se ven varias isl
 - else:
     Es el Archipiélago de los Oficios. Dicen que en cada islita vive alguien que ama lo que hace. # hablante: companero
 }
-* [Zarpar.]
++ [Zarpar.]
     Sueltas la cuerda. El viento empuja la vela. # evento: viajar:oficios
-* [Todavía no.]
++ [Todavía no.]
     Aquí estaré cuando quieras. # hablante: companero
 - -> DONE
 
 === muelle_oficios ===
 Desde este muelle se puede volver a la Isla de las Raíces. # hablante: companero
-* [Volver a la Isla de las Raíces.]
++ [Volver a la Isla de las Raíces.]
     Pones rumbo al sur. # evento: viajar:raices
-* [Seguir explorando el archipiélago.]
++ [Seguir explorando el archipiélago.]
 - -> DONE
 
 
@@ -411,11 +411,11 @@ En el muelle, una mujer con un mapa enrollado bajo el brazo te saluda. # evento:
 Cada islita es un oficio distinto. En todas vive alguien que te puede enseñar lo que hace... si te animas a probarlo. # hablante: Brisa
 ¿Ya sabes a qué te quieres dedicar? # hablante: Brisa
 
-* [Tengo una idea, pero no estoy seguro.]
++ [Tengo una idea, pero no estoy seguro.]
     Una idea es un buen comienzo. Aquí podrás probarla, y quizás descubrir otras. # hablante: Brisa
-* [No tengo ni idea.]
++ [No tengo ni idea.]
     Mejor así: vienes con los ojos abiertos. Nadie descubre lo que le gusta sin probar cosas. # hablante: Brisa
-* [Sí, lo tengo clarísimo.]
++ [Sí, lo tengo clarísimo.]
     ¡Qué bien! Aun así, date permiso de visitar otras islas. A veces lo que nos gusta tiene parientes inesperados. # hablante: Brisa
 
 - No se trata de acertar, sino de fijarte en dos cosas: qué disfrutas y qué se te da bien. No siempre coinciden. # hablante: Brisa
@@ -615,14 +615,14 @@ La niebla se arremolina sobre el agua y toma forma. Esta vez el Eco habla con vo
 ¿Para qué pruebas tantas cosas? Eso no da dinero. # hablante: Eco
 Y además, eso no es para alguien como tú. Estudia lo que te digan y ya. # hablante: Eco
 
-* [Quizás tenga razón. Mejor hago lo que esperan de mí.]
++ [Quizás tenga razón. Mejor hago lo que esperan de mí.]
     ~ respuesta_eco_oficios = "ceder"
     Escuchar a quienes te quieren es importante. Pero hay una diferencia entre un consejo y una orden. # hablante: companero
     Puedes escuchar su preocupación y, aun así, elegir tú. # hablante: companero
-* [El dinero importa, pero no es lo único que importa.]
++ [El dinero importa, pero no es lo único que importa.]
     ~ respuesta_eco_oficios = "separar"
     ¡Eso! Se puede pensar en el dinero sin dejar que decida todo. Muchos oficios dan para vivir si uno se prepara bien. # hablante: companero
-* [¿Quién dijo que no es para mí? ¿Según quién?]
++ [¿Quién dijo que no es para mí? ¿Según quién?]
     ~ respuesta_eco_oficios = "preguntar"
     Buena pregunta. Muchos "eso no es para ti" vienen de miedos o prejuicios, no de lo que tú puedes hacer. # hablante: companero
 
@@ -651,9 +651,9 @@ Los Ecos de este archipiélago hablan de dinero y de lo que "le toca" a cada qui
 }
 Pones la mano sobre la puerta. Las islitas que visitaste se encienden una a una en tu memoria.
 De todo lo que probaste, ¿qué te sorprendió más de ti? # hablante: companero
-* [Que me gustó algo que nunca había probado.]
-* [Que lo que creía que me gustaba sí me gusta de verdad.]
-* [Que disfrutar algo y hacerlo bien no siempre van juntos.]
++ [Que me gustó algo que nunca había probado.]
++ [Que lo que creía que me gustaba sí me gusta de verdad.]
++ [Que disfrutar algo y hacerlo bien no siempre van juntos.]
 - Una luz cálida sube por la torre y se derrama sobre el mar. # evento: encender-faro
 ~ faro_oficios_encendido = true
 ¡Mira cómo brillan todas las islitas! Vamos a contárselo a Brisa, en el muelle. # hablante: companero

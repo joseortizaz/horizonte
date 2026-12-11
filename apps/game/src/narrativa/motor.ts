@@ -36,13 +36,31 @@ export class Narrativa {
 
   // Empieza la conversación de un personaje (el nombre de su nudo en Ink)
   iniciar(nudo: string): PasoDialogo {
-    this.historia.ChoosePathString(nudo)
-    return this.avanzar()
+    try {
+      this.historia.ChoosePathString(nudo)
+    } catch (error) {
+      return this.pasoDeEmergencia(nudo, error)
+    }
+    return this.avanzar(nudo)
   }
 
   elegir(indice: number): PasoDialogo {
-    this.historia.ChooseChoiceIndex(indice)
-    return this.avanzar()
+    try {
+      this.historia.ChooseChoiceIndex(indice)
+    } catch (error) {
+      return this.pasoDeEmergencia('elección', error)
+    }
+    return this.avanzar('elección')
+  }
+
+  // Si el guion falla, se cierra la conversación con normalidad en vez de congelar el juego
+  private pasoDeEmergencia(donde: string, error: unknown, previo?: Partial<PasoDialogo>): PasoDialogo {
+    console.error(`Error en el guion (${donde}):`, error)
+    // Ink queda bloqueado tras un error: se limpia para que las demás conversaciones sigan funcionando
+    this.historia.ResetErrors()
+    this.historia.state.ForceEnd()
+    const lineas = previo?.lineas?.length ? previo.lineas : [{ texto: '…', hablante: null }]
+    return { lineas, opciones: [], eventos: previo?.eventos ?? [], terminado: true }
   }
 
   fijarVariable(nombre: string, valor: boolean | number | string) {
@@ -57,10 +75,21 @@ export class Narrativa {
     return this.historia.state.ToJson()
   }
 
-  private avanzar(): PasoDialogo {
+  private avanzar(donde: string): PasoDialogo {
     const lineas: Linea[] = []
     const eventos: string[] = []
 
+    try {
+      this.leerLineas(lineas, eventos)
+    } catch (error) {
+      return this.pasoDeEmergencia(donde, error, { lineas, eventos })
+    }
+
+    const opciones = this.historia.currentChoices.map((opcion) => opcion.text)
+    return { lineas, opciones, eventos, terminado: opciones.length === 0 }
+  }
+
+  private leerLineas(lineas: Linea[], eventos: string[]) {
     while (this.historia.canContinue) {
       const texto = (this.historia.Continue() ?? '').trim()
       let hablante: string | null = null
@@ -76,8 +105,5 @@ export class Narrativa {
 
       if (texto) lineas.push({ texto, hablante })
     }
-
-    const opciones = this.historia.currentChoices.map((opcion) => opcion.text)
-    return { lineas, opciones, eventos, terminado: opciones.length === 0 }
   }
 }
