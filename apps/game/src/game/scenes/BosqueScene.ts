@@ -3,7 +3,8 @@ import { EventBus } from '../EventBus'
 import { avatarSvg, svgADataUri } from '../../avatar/dibujo'
 import { IMAGENES } from '../../avatar/ilustrado'
 import type { AvatarIlustrado } from '../../avatar/ilustrado'
-import { faroPequenoSvg, personaSvg } from '../arte/barca'
+import { MapaCaminable } from '../arte/rutas'
+import type { Punto } from '../arte/rutas'
 import { BARCA, vestirBarca } from '../arte/barcaIlustrada'
 import { velaActual } from '../estado'
 import type { Avatar } from '../../avatar/tipos'
@@ -14,7 +15,7 @@ import type { Partida, Posicion } from '../../partida/tipos'
 //  El jugador camina por el bosque: embarcadero (Yaya), faro sobre la roca,
 //  y cuatro estaciones con su guardián: descanso, calma, pantallas y fogata.
 //  El compañero llega sin energía y la recupera con cada estación.
-//  Dibujos provisionales: se reemplazarán por la ilustración del bosque.
+//  Fondo ilustrado (apagado y con el faro encendido) y una máscara de lo caminable.
 // ======================================================
 
 export const BOSQUE = { ancho: 2190, alto: 1232 }
@@ -28,82 +29,33 @@ const ALTO_PERSONA = 140
 const ALTO_ECO = 170
 const ALTO_COMPANERO = { gota: 70, chispa: 85, pluma: 75, coral: 52 } as const
 const ES_TACTIL = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
-const RIO = 1070 // más abajo de esta línea corre el río
+const FONDO_APAGADO = '/fondos/bosque-apagado.jpg'
+const FONDO_ENCENDIDO = '/fondos/bosque-encendido.jpg'
+// Máscara de los senderos y claros (blanco = se puede caminar), a un cuarto del tamaño del mundo
+const MASCARA = '/fondos/bosque-caminable.png'
+const ESCALA_MASCARA = 4
 
 const profundidad = (y: number) => 10 + y / 10
 const PROF_ETIQUETA = 300
 const PROF_AVISO = 320
 
+// Lugares del bosque (coordenadas del mundo de 2190 × 1232, sobre la ilustración)
 const LUGARES = {
-  inicio: { x: 300, y: 1010 }, // en el embarcadero, al llegar
-  muelle: { x: 300, y: 1050 },
-  faro: { x: 1095, y: 200 },
-  puertaFaro: { x: 1095, y: 380 },
-  eco: { x: 1300, y: 560 },
-  descanso: { x: 400, y: 430 },
-  cascada: { x: 1880, y: 380 },
-  sendero: { x: 900, y: 760 },
-  fogata: { x: 1800, y: 900 },
+  inicio: { x: 650, y: 975 }, // en el embarcadero, al llegar
+  muelle: { x: 620, y: 1000 },
+  faro: { x: 956, y: 180 },
+  puertaFaro: { x: 900, y: 330 },
+  eco: { x: 1250, y: 690 },
 }
 
 // Guardianes del bosque. `estacion` = el tema de su reto.
 const PERSONAS = [
-  { id: 'yaya', nombre: 'Yaya', x: 480, y: 990, ropa: '#6e8b3d', piel: '#a0522d', pelo: '#5d5d5d', estacion: null },
-  { id: 'lucio', nombre: 'Don Lucio', x: 470, y: 470, ropa: '#2e4053', piel: '#c68a5e', pelo: '#d5d8dc', estacion: 'sueno' },
-  { id: 'marisol', nombre: 'Marisol', x: 1720, y: 470, ropa: '#48c9b0', piel: '#8d5524', pelo: '#1c1c1c', estacion: 'calma' },
-  { id: 'joel', nombre: 'Joel', x: 960, y: 790, ropa: '#e74c3c', piel: '#e0ac69', pelo: '#2c1a0e', estacion: 'pantallas' },
-  { id: 'rafa', nombre: 'Rafa', x: 1660, y: 920, ropa: '#f39c12', piel: '#a0522d', pelo: '#111111', estacion: 'sustancias' },
+  { id: 'yaya', nombre: 'Yaya', x: 800, y: 930, estacion: null },
+  { id: 'lucio', nombre: 'Don Lucio', x: 430, y: 440, estacion: 'sueno' },
+  { id: 'marisol', nombre: 'Marisol', x: 1600, y: 540, estacion: 'calma' },
+  { id: 'joel', nombre: 'Joel', x: 1150, y: 720, estacion: 'pantallas' },
+  { id: 'rafa', nombre: 'Rafa', x: 1680, y: 900, estacion: 'sustancias' },
 ] as const
-
-// Claros donde no crecen árboles (para que se pueda caminar y ver a cada guardián)
-const CLAROS = [
-  new Phaser.Geom.Circle(LUGARES.inicio.x + 120, LUGARES.inicio.y - 40, 230),
-  new Phaser.Geom.Circle(LUGARES.descanso.x, LUGARES.descanso.y + 30, 210),
-  new Phaser.Geom.Circle(LUGARES.cascada.x - 120, LUGARES.cascada.y + 60, 220),
-  new Phaser.Geom.Circle(LUGARES.sendero.x, LUGARES.sendero.y, 200),
-  new Phaser.Geom.Circle(LUGARES.fogata.x - 100, LUGARES.fogata.y, 210),
-  new Phaser.Geom.Circle(LUGARES.faro.x, LUGARES.faro.y + 160, 220),
-  new Phaser.Geom.Circle(LUGARES.eco.x, LUGARES.eco.y, 170),
-]
-// Caminos entre los claros (franjas sin árboles)
-const CAMINOS: [number, number, number, number][] = [
-  [LUGARES.inicio.x, LUGARES.inicio.y, LUGARES.sendero.x, LUGARES.sendero.y],
-  [LUGARES.sendero.x, LUGARES.sendero.y, LUGARES.eco.x, LUGARES.eco.y],
-  [LUGARES.eco.x, LUGARES.eco.y, LUGARES.faro.x, LUGARES.faro.y + 170],
-  [LUGARES.sendero.x, LUGARES.sendero.y, LUGARES.descanso.x, LUGARES.descanso.y],
-  [LUGARES.eco.x, LUGARES.eco.y, LUGARES.cascada.x - 120, LUGARES.cascada.y + 60],
-  [LUGARES.eco.x, LUGARES.eco.y, LUGARES.fogata.x - 100, LUGARES.fogata.y],
-  [LUGARES.sendero.x, LUGARES.sendero.y, LUGARES.fogata.x - 100, LUGARES.fogata.y],
-]
-const ANCHO_CAMINO = 70
-
-function cercaDeUnCamino(x: number, y: number, margen: number) {
-  return CAMINOS.some(([x1, y1, x2, y2]) => {
-    // Distancia del punto al segmento del camino
-    const t = Phaser.Math.Clamp(((x - x1) * (x2 - x1) + (y - y1) * (y2 - y1)) / ((x2 - x1) ** 2 + (y2 - y1) ** 2), 0, 1)
-    return Phaser.Math.Distance.Between(x, y, x1 + t * (x2 - x1), y1 + t * (y2 - y1)) < margen
-  })
-}
-
-// Árboles: se colocan siempre igual (semilla fija), fuera de claros y caminos
-const ARBOLES: { x: number; y: number; r: number }[] = (() => {
-  const azar = new Phaser.Math.RandomDataGenerator(['bosque-del-pulso'])
-  const lista: { x: number; y: number; r: number }[] = []
-  for (let intento = 0; lista.length < 70 && intento < 3000; intento++) {
-    const x = azar.between(40, BOSQUE.ancho - 40)
-    const y = azar.between(90, RIO - 40)
-    if (CLAROS.some((c) => Phaser.Geom.Circle.Contains(c, x, y))) continue
-    if (cercaDeUnCamino(x, y, ANCHO_CAMINO + 40)) continue
-    if (lista.some((a) => Phaser.Math.Distance.Between(a.x, a.y, x, y) < 95)) continue
-    lista.push({ x, y, r: azar.between(55, 80) })
-  }
-  return lista
-})()
-
-// Obstáculos: troncos de los árboles, la roca del faro, el estanque y la fogata
-const ROCA_FARO = new Phaser.Geom.Ellipse(LUGARES.faro.x, LUGARES.faro.y + 40, 300, 190)
-const ESTANQUE = new Phaser.Geom.Ellipse(LUGARES.cascada.x, LUGARES.cascada.y - 20, 240, 140)
-const FUEGO = new Phaser.Geom.Circle(LUGARES.fogata.x, LUGARES.fogata.y, 45)
 
 interface Interactivo {
   id: string
@@ -121,7 +73,9 @@ export class BosqueScene extends Phaser.Scene {
   private companero!: Phaser.GameObjects.Image
   private companeroEnSuelo = false
   private barca!: Phaser.GameObjects.Image
-  private resplandor!: Phaser.GameObjects.Rectangle
+  private fondoEncendido!: Phaser.GameObjects.Image
+  private mapa!: MapaCaminable
+  private ruta: Punto[] = [] // puntos que faltan para llegar a donde se tocó
   private barraEnergia!: Phaser.GameObjects.Graphics
   private eco: Phaser.GameObjects.Image | null = null
   private indicadorYaya!: Phaser.GameObjects.Text
@@ -158,9 +112,12 @@ export class BosqueScene extends Phaser.Scene {
     if (!this.textures.exists('companero')) this.load.image('companero', IMAGENES[avatar.companero])
     if (!this.textures.exists('eco')) this.load.image('eco', IMAGENES.eco)
     if (!this.textures.exists('barca')) this.load.image('barca', BARCA)
-    svg('faro-bosque-apagado', faroPequenoSvg(false))
-    svg('faro-bosque-encendido', faroPequenoSvg(true))
-    for (const p of PERSONAS) svg(`guardian-${p.id}`, personaSvg(p.ropa, p.piel, p.pelo))
+    this.load.image('bosque-apagado', FONDO_APAGADO)
+    this.load.image('bosque-encendido', FONDO_ENCENDIDO)
+    if (!this.textures.exists('bosque-caminable')) this.load.image('bosque-caminable', MASCARA)
+    for (const p of PERSONAS) {
+      if (!this.textures.exists(`guardian-${p.id}`)) this.load.image(`guardian-${p.id}`, `/personajes/guardian-${p.id}.webp`)
+    }
   }
 
   create() {
@@ -174,24 +131,28 @@ export class BosqueScene extends Phaser.Scene {
     this.burbujas.clear()
     this.eco = null
 
+    this.mapa = new MapaCaminable(this.textures.get('bosque-caminable').getSourceImage() as HTMLImageElement, ESCALA_MASCARA)
+    this.ruta = []
+
     const camara = this.cameras.main
     camara.setBounds(0, 0, BOSQUE.ancho, BOSQUE.alto)
 
-    this.dibujarBosque()
-
-    // --- Faro sobre la roca ---
-    const faro = this.add
-      .image(LUGARES.faro.x, LUGARES.faro.y - 20, this.faroEncendido ? 'faro-bosque-encendido' : 'faro-bosque-apagado')
-      .setScale(0.75)
-      .setDepth(profundidad(LUGARES.faro.y + 120))
-    this.agregarInteractivo('faro', 'faro_pulso', faro, 150, false, LUGARES.puertaFaro.x, LUGARES.puertaFaro.y)
-    this.etiqueta(LUGARES.faro.x, 40, 'Faro del Pulso', 18)
-
-    // Un velo verde oscuro: el bosque "apagado" se ilumina al encender el faro
-    this.resplandor = this.add
-      .rectangle(0, 0, BOSQUE.ancho, BOSQUE.alto, 0x0b2a1f, this.faroEncendido ? 0 : 0.25)
+    // Fondo apagado y, encima, el encendido (aparece al encender el faro)
+    this.add.image(0, 0, 'bosque-apagado').setOrigin(0).setDisplaySize(BOSQUE.ancho, BOSQUE.alto).setDepth(0)
+    this.fondoEncendido = this.add
+      .image(0, 0, 'bosque-encendido')
       .setOrigin(0)
-      .setDepth(PROF_ETIQUETA - 2)
+      .setDisplaySize(BOSQUE.ancho, BOSQUE.alto)
+      .setDepth(0.5)
+      .setAlpha(this.faroEncendido ? 1 : 0)
+    this.etiqueta(330, 330, 'Claro del Descanso', 20)
+    this.etiqueta(1760, 640, 'Cascada de la Calma', 20)
+    this.etiqueta(1150, 860, 'Sendero de las Pantallas', 20)
+    this.etiqueta(1840, 1060, 'La Fogata', 20)
+
+    // --- Faro sobre la roca: una zona invisible sobre su dibujo ---
+    const torre = this.add.zone(LUGARES.faro.x, LUGARES.faro.y, 120, 260)
+    this.agregarInteractivo('faro', 'faro_pulso', torre, 160, false, LUGARES.puertaFaro.x, LUGARES.puertaFaro.y)
 
     // --- Personas ---
     for (const p of PERSONAS) {
@@ -232,7 +193,7 @@ export class BosqueScene extends Phaser.Scene {
     this.tweens.add({ targets: this.indicadorYaya, y: this.indicadorYaya.y - 8, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' })
 
     // --- Muelle y barca ---
-    this.barca = this.add.image(LUGARES.muelle.x + 150, RIO + 60, 'barca').setScale(0.45).setDepth(profundidad(RIO + 60))
+    this.barca = this.add.image(LUGARES.muelle.x - 150, 1090, 'barca').setScale(0.45).setDepth(profundidad(1090))
     void vestirBarca(this, this.barca, velaActual())
     this.tweens.add({ targets: this.barca, angle: 2, duration: 1600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' })
     this.agregarInteractivo('muelle', 'muelle_pulso', this.barca, 170, false, LUGARES.muelle.x, LUGARES.muelle.y)
@@ -301,9 +262,8 @@ export class BosqueScene extends Phaser.Scene {
         this.ignorarToque = false
         return
       }
-      const y = Math.min(p.worldY, RIO - 5)
-      this.fijarDestino(p.worldX, y)
-      this.marcarDestino(p.worldX, y)
+      this.fijarDestino(p.worldX, p.worldY)
+      this.marcarDestino(p.worldX, p.worldY)
     })
 
     // --- Mensajes desde React ---
@@ -388,7 +348,10 @@ export class BosqueScene extends Phaser.Scene {
     } else if (this.destino) {
       const distancia = Phaser.Math.Distance.Between(this.jugador.x, this.jugador.y, this.destino.x, this.destino.y)
       if (distancia < 4) {
-        this.destino = null
+        const siguiente = this.ruta.shift()
+        this.destino = siguiente ? new Phaser.Math.Vector2(siguiente.x, siguiente.y) : null
+        this.mejorDistancia = Infinity
+        this.sinAvance = 0
       } else {
         const angulo = Phaser.Math.Angle.Between(this.jugador.x, this.jugador.y, this.destino.x, this.destino.y)
         const avance = Math.min(VELOCIDAD * dt, distancia)
@@ -432,11 +395,10 @@ export class BosqueScene extends Phaser.Scene {
   }
 
   // ¿Se puede caminar aquí? (los pies del jugador: fuera del mar, de los edificios y de la fuente)
+  // ¿Se puede caminar aquí? Solo por senderos y claros (según la máscara)
   private libre(x: number, y: number) {
-    if (x < 40 || y < 70 || x > BOSQUE.ancho - 40 || y > RIO) return false
-    if (ROCA_FARO.contains(x, y) || ESTANQUE.contains(x, y) || FUEGO.contains(x, y)) return false
-    // Los troncos estorban; las copas no (se puede pasar "por debajo")
-    return ARBOLES.every((a) => Phaser.Math.Distance.Between(x, y, a.x, a.y) > 30)
+    if (x < 20 || y < 20 || x > BOSQUE.ancho - 20 || y > BOSQUE.alto - 20) return false
+    return this.mapa.libre(x, y)
   }
 
   // Caminar hacia donde se tocó: si algo estorba (la fuente, una casa), lo rodea
@@ -464,8 +426,11 @@ export class BosqueScene extends Phaser.Scene {
     return false
   }
 
+  // Al tocar un destino, el personaje sigue los senderos (ruta calculada con A*)
   private fijarDestino(x: number, y: number) {
-    this.destino = new Phaser.Math.Vector2(x, y)
+    this.ruta = this.mapa.ruta({ x: this.jugador.x, y: this.jugador.y }, { x, y }) ?? []
+    const primero = this.ruta.shift()
+    this.destino = primero ? new Phaser.Math.Vector2(primero.x, primero.y) : null
     this.mejorDistancia = Infinity
     this.sinAvance = 0
   }
@@ -535,7 +500,7 @@ export class BosqueScene extends Phaser.Scene {
         // Tocar a alguien lejano: caminar hasta su lado (el que queda hacia el jugador)
         const lado = this.jugador.x < interactivo.x ? -1 : 1
         let x = interactivo.x + lado * 80
-        const y = Math.min(interactivo.y + 40, RIO - 5)
+        const y = interactivo.y + 40
         if (!this.libre(x, y)) x = interactivo.x - lado * 80
         this.fijarDestino(x, y)
         this.marcarDestino(x, y)
@@ -638,46 +603,9 @@ export class BosqueScene extends Phaser.Scene {
   private encenderFaro() {
     if (this.faroEncendido) return
     this.faroEncendido = true
-    const faro = this.interactivos.find((i) => i.id === 'faro')?.visual as Phaser.GameObjects.Image | undefined
-    faro?.setTexture('faro-bosque-encendido')
-    // El bosque se aclara: se va el velo oscuro
-    this.tweens.add({ targets: this.resplandor, fillAlpha: 0, duration: 2000, ease: 'Sine.easeInOut' })
+    // Entra la luz al bosque
+    this.tweens.add({ targets: this.fondoEncendido, alpha: 1, duration: 2000, ease: 'Sine.easeInOut' })
     this.indicadorYaya.setVisible(true)
     EventBus.emit('faro-encendido', 'pulso')
-  }
-
-  // ---------------- Dibujo provisional del bosque ----------------
-  private dibujarBosque() {
-    const g = this.add.graphics().setDepth(0)
-    g.fillStyle(0x3e7b3a, 1).fillRect(0, 0, BOSQUE.ancho, BOSQUE.alto)
-    // Caminos de tierra y claros
-    g.lineStyle(ANCHO_CAMINO, 0xa1825a, 1)
-    for (const [x1, y1, x2, y2] of CAMINOS) g.lineBetween(x1, y1, x2, y2)
-    for (const c of CLAROS) g.fillStyle(0x6aa84f, 1).fillCircle(c.x, c.y, c.radius * 0.8)
-    // Río y embarcadero
-    g.fillStyle(0x2e86c1, 1).fillRect(0, RIO + 20, BOSQUE.ancho, BOSQUE.alto - RIO)
-    g.lineStyle(3, 0xffffff, 0.25)
-    for (let x = 30; x < BOSQUE.ancho; x += 140) g.lineBetween(x, RIO + 70, x + 60, RIO + 70)
-    g.fillStyle(0x8b5a2b, 1).fillRect(LUGARES.muelle.x - 60, RIO - 20, 120, 150)
-    // Roca del faro, cascada con su estanque y fogata
-    g.fillStyle(0x7f8c8d, 1).fillEllipse(ROCA_FARO.x, ROCA_FARO.y, ROCA_FARO.width, ROCA_FARO.height)
-    g.fillStyle(0xbdc3c7, 1).fillRect(LUGARES.cascada.x - 30, 70, 60, LUGARES.cascada.y - 90)
-    g.fillStyle(0x5dade2, 1).fillEllipse(ESTANQUE.x, ESTANQUE.y, ESTANQUE.width, ESTANQUE.height)
-    g.fillStyle(0x6e2c00, 1).fillCircle(FUEGO.x, FUEGO.y, 40)
-    g.fillStyle(0xf39c12, 1).fillTriangle(FUEGO.x - 26, FUEGO.y + 10, FUEGO.x + 26, FUEGO.y + 10, FUEGO.x, FUEGO.y - 50)
-    g.fillStyle(0xf7dc6f, 1).fillTriangle(FUEGO.x - 13, FUEGO.y + 10, FUEGO.x + 13, FUEGO.y + 10, FUEGO.x, FUEGO.y - 24)
-    // Hamaca del claro del descanso
-    g.lineStyle(4, 0x5d4037, 1).lineBetween(LUGARES.descanso.x - 110, LUGARES.descanso.y - 40, LUGARES.descanso.x + 10, LUGARES.descanso.y - 20)
-    // Árboles (cada uno con su profundidad, para pasar por delante o por detrás)
-    for (const a of ARBOLES) {
-      const t = this.add.graphics().setDepth(profundidad(a.y))
-      t.fillStyle(0x5d4037, 1).fillRect(a.x - 9, a.y - 40, 18, 44)
-      t.fillStyle(0x1e5631, 1).fillCircle(a.x, a.y - a.r - 20, a.r)
-      t.fillStyle(0x2e7d32, 1).fillCircle(a.x - a.r * 0.3, a.y - a.r - 32, a.r * 0.6)
-    }
-    this.etiqueta(LUGARES.descanso.x, LUGARES.descanso.y - 200, 'Claro del Descanso', 20)
-    this.etiqueta(LUGARES.cascada.x - 120, LUGARES.cascada.y + 240, 'Cascada de la Calma', 20)
-    this.etiqueta(LUGARES.sendero.x, LUGARES.sendero.y + 150, 'Sendero de las Pantallas', 20)
-    this.etiqueta(LUGARES.fogata.x - 100, LUGARES.fogata.y + 140, 'La Fogata', 20)
   }
 }
