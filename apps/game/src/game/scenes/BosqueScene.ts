@@ -145,7 +145,7 @@ export class BosqueScene extends Phaser.Scene {
       .setAlpha(this.faroEncendido ? 1 : 0)
     this.etiqueta(330, 290, 'Claro del Descanso', 20)
     this.etiqueta(1845, 215, 'Cascada de la Calma', 20)
-    this.etiqueta(1150, 770, 'Sendero de las Pantallas', 20)
+    this.etiqueta(1330, 490, 'Sendero de las Pantallas', 20)
     this.etiqueta(1835, 715, 'La Fogata', 20)
 
     // --- Faro sobre la roca: una zona invisible sobre su dibujo ---
