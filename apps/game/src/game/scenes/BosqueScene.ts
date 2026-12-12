@@ -4,6 +4,7 @@ import { avatarSvg, svgADataUri } from '../../avatar/dibujo'
 import { IMAGENES } from '../../avatar/ilustrado'
 import type { AvatarIlustrado } from '../../avatar/ilustrado'
 import { MapaCaminable } from '../arte/rutas'
+import { fondoExtendido, limitarCamara } from '../arte/fondoExtendido'
 import type { Punto } from '../arte/rutas'
 import { BARCA, vestirBarca } from '../arte/barcaIlustrada'
 import { velaActual } from '../estado'
@@ -73,7 +74,7 @@ export class BosqueScene extends Phaser.Scene {
   private companero!: Phaser.GameObjects.Image
   private companeroEnSuelo = false
   private barca!: Phaser.GameObjects.Image
-  private fondoEncendido!: Phaser.GameObjects.Image
+  private fondoEncendido!: Phaser.GameObjects.Container
   private mapa!: MapaCaminable
   private ruta: Punto[] = [] // puntos que faltan para llegar a donde se tocó
   private barraEnergia!: Phaser.GameObjects.Graphics
@@ -135,14 +136,11 @@ export class BosqueScene extends Phaser.Scene {
     this.ruta = []
 
     const camara = this.cameras.main
-    camara.setBounds(0, 0, BOSQUE.ancho, BOSQUE.alto)
+    limitarCamara(this, BOSQUE.ancho, BOSQUE.alto)
 
     // Fondo apagado y, encima, el encendido (aparece al encender el faro)
-    this.add.image(0, 0, 'bosque-apagado').setOrigin(0).setDisplaySize(BOSQUE.ancho, BOSQUE.alto).setDepth(0)
-    this.fondoEncendido = this.add
-      .image(0, 0, 'bosque-encendido')
-      .setOrigin(0)
-      .setDisplaySize(BOSQUE.ancho, BOSQUE.alto)
+    fondoExtendido(this, 'bosque-apagado', BOSQUE.ancho, BOSQUE.alto).setDepth(0)
+    this.fondoEncendido = fondoExtendido(this, 'bosque-encendido', BOSQUE.ancho, BOSQUE.alto)
       .setDepth(0.5)
       .setAlpha(this.faroEncendido ? 1 : 0)
     this.etiqueta(330, 330, 'Claro del Descanso', 20)

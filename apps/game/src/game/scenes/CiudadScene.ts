@@ -4,6 +4,7 @@ import { avatarSvg, svgADataUri } from '../../avatar/dibujo'
 import { IMAGENES } from '../../avatar/ilustrado'
 import type { AvatarIlustrado } from '../../avatar/ilustrado'
 import { BARCA, vestirBarca } from '../arte/barcaIlustrada'
+import { fondoExtendido, limitarCamara } from '../arte/fondoExtendido'
 import { velaActual } from '../estado'
 import type { Avatar } from '../../avatar/tipos'
 import type { Partida, Posicion } from '../../partida/tipos'
@@ -97,7 +98,7 @@ export class CiudadScene extends Phaser.Scene {
   private companero!: Phaser.GameObjects.Image
   private companeroEnSuelo = false
   private barca!: Phaser.GameObjects.Image
-  private fondoNoche!: Phaser.GameObjects.Image
+  private fondoNoche!: Phaser.GameObjects.Container
   private eco: Phaser.GameObjects.Image | null = null
   private indicadorCeleste!: Phaser.GameObjects.Text
   private burbujas = new Map<string, Phaser.GameObjects.Text[]>()
@@ -152,14 +153,11 @@ export class CiudadScene extends Phaser.Scene {
     this.eco = null
 
     const camara = this.cameras.main
-    camara.setBounds(0, 0, CIUDAD.ancho, CIUDAD.alto)
+    limitarCamara(this, CIUDAD.ancho, CIUDAD.alto)
 
     // Fondo de día y, encima, el de noche con las ventanas encendidas (visible al encender el faro)
-    this.add.image(0, 0, 'ciudad-dia').setOrigin(0).setDisplaySize(CIUDAD.ancho, CIUDAD.alto).setDepth(0)
-    this.fondoNoche = this.add
-      .image(0, 0, 'ciudad-noche')
-      .setOrigin(0)
-      .setDisplaySize(CIUDAD.ancho, CIUDAD.alto)
+    fondoExtendido(this, 'ciudad-dia', CIUDAD.ancho, CIUDAD.alto).setDepth(0)
+    this.fondoNoche = fondoExtendido(this, 'ciudad-noche', CIUDAD.ancho, CIUDAD.alto)
       .setDepth(0.5)
       .setAlpha(this.faroEncendido ? 1 : 0)
     this.etiqueta(430, 955, 'Barrio de la Cancha', 20)
