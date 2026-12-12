@@ -2593,6 +2593,11 @@ body:has(.panel) {
   border-radius: 10px;
   padding: 10px 12px;
 }
+.meta-ahorro textarea,
+.meta-ahorro input:not([inputmode]) {
+  width: 100%;
+  box-sizing: border-box;
+}
 .mi-mercado strong {
   color: #117864;
 }

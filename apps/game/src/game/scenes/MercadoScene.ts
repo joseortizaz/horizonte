@@ -7,7 +7,6 @@ import { MapaCaminable } from '../arte/rutas'
 import { fondoExtendido, limitarCamara } from '../arte/fondoExtendido'
 import type { Punto } from '../arte/rutas'
 import { BARCA, vestirBarca } from '../arte/barcaIlustrada'
-import { personaSvg } from '../arte/barca'
 import { velaActual } from '../estado'
 import type { Avatar } from '../../avatar/tipos'
 import type { Partida, Posicion } from '../../partida/tipos'
@@ -16,10 +15,10 @@ import type { Partida, Posicion } from '../../partida/tipos'
 //  Acto V — Mercado de las Mareas
 //  Un puerto con toldos de colores: el puesto de pescado de Doña Perla (guía),
 //  cuatro puestos (La Vitrina, La Alcancía, La Esquina y El Cyber) y el faro
-//  al final del espigón. Arte provisional dibujado hasta tener las ilustraciones.
+//  al final del espigón. Fondo ilustrado (atardecer y con el faro encendido) y máscara de lo caminable.
 // ======================================================
 
-export const MERCADO = { ancho: 2190, alto: 1095 }
+export const MERCADO = { ancho: 2555, alto: 1095 }
 export const MUNDO_MERCADO = 40 // marca de las posiciones guardadas en esta región
 
 const VELOCIDAD = 320
@@ -41,21 +40,20 @@ const PROF_ETIQUETA = 300
 const PROF_AVISO = 320
 
 const LUGARES = {
-  inicio: { x: 540, y: 920 }, // en el muelle, al llegar
-  muelle: { x: 330, y: 920 },
-  faro: { x: 1995, y: 130 },
-  puertaFaro: { x: 1990, y: 300 },
-  eco: { x: 1060, y: 930 },
+  inicio: { x: 620, y: 880 }, // en el muelle, al llegar
+  muelle: { x: 500, y: 930 },
+  faro: { x: 2100, y: 150 },
+  puertaFaro: { x: 2115, y: 310 },
+  eco: { x: 1500, y: 640 },
 }
 
 // Gente del mercado. `puesto` = el tema de su conversación (null = la guía).
-// Mientras llegan las ilustraciones, cada persona es una figura sencilla con sus colores.
 const PERSONAS = [
-  { id: 'perla', nombre: 'Doña Perla', x: 520, y: 830, puesto: null, ropa: '#2980b9', piel: '#a0522d', pelo: '#d5d8dc' },
-  { id: 'kiara', nombre: 'Kiara', x: 760, y: 465, puesto: 'vitrina', ropa: '#e84393', piel: '#c68a5e', pelo: '#1c1c1c' },
-  { id: 'ramon', nombre: 'Don Ramón', x: 1190, y: 375, puesto: 'alcancia', ropa: '#f39c12', piel: '#8a5530', pelo: '#7f8c8d' },
-  { id: 'nando', nombre: 'Nando', x: 1560, y: 625, puesto: 'suerte', ropa: '#27ae60', piel: '#b07447', pelo: '#2c1a0e' },
-  { id: 'vale', nombre: 'Vale', x: 1190, y: 805, puesto: 'cyber', ropa: '#8e44ad', piel: '#d49a6a', pelo: '#4a2c17' },
+  { id: 'perla', nombre: 'Doña Perla', x: 760, y: 770, puesto: null },
+  { id: 'kiara', nombre: 'Kiara', x: 1060, y: 590, puesto: 'vitrina' },
+  { id: 'ramon', nombre: 'Don Ramón', x: 1330, y: 570, puesto: 'alcancia' },
+  { id: 'nando', nombre: 'Nando', x: 1760, y: 770, puesto: 'suerte' },
+  { id: 'vale', nombre: 'Vale', x: 990, y: 830, puesto: 'cyber' },
 ] as const
 
 interface Interactivo {
@@ -115,7 +113,9 @@ export class MercadoScene extends Phaser.Scene {
     this.load.image('mercado-apagado', FONDO_APAGADO)
     this.load.image('mercado-encendido', FONDO_ENCENDIDO)
     if (!this.textures.exists('mercado-caminable')) this.load.image('mercado-caminable', MASCARA)
-    for (const p of PERSONAS) svg(`mercader-${p.id}`, personaSvg(p.ropa, p.piel, p.pelo))
+    for (const p of PERSONAS) {
+      if (!this.textures.exists(`mercader-${p.id}`)) this.load.image(`mercader-${p.id}`, `/personajes/mercader-${p.id}.webp`)
+    }
   }
 
   create() {
@@ -140,14 +140,14 @@ export class MercadoScene extends Phaser.Scene {
     this.fondoEncendido = fondoExtendido(this, 'mercado-encendido', MERCADO.ancho, MERCADO.alto)
       .setDepth(0.5)
       .setAlpha(this.faroEncendido ? 1 : 0)
-    this.etiqueta(760, 180, 'La Vitrina', 20)
-    this.etiqueta(1190, 90, 'La Alcancía', 20)
-    this.etiqueta(1560, 330, 'La Esquina', 20)
-    this.etiqueta(1190, 520, 'El Cyber', 20)
-    this.etiqueta(520, 545, 'Pescadería', 20)
+    this.etiqueta(970, 215, 'La Vitrina', 20)
+    this.etiqueta(1390, 205, 'La Alcancía', 20)
+    this.etiqueta(1760, 430, 'La Esquina', 20)
+    this.etiqueta(1250, 665, 'El Cyber', 20)
+    this.etiqueta(640, 375, 'Pescadería', 20)
 
     // --- Faro al final del espigón: una zona invisible sobre su dibujo ---
-    const torre = this.add.zone(LUGARES.faro.x, LUGARES.faro.y, 100, 240)
+    const torre = this.add.zone(LUGARES.faro.x, LUGARES.faro.y, 120, 260)
     this.agregarInteractivo('faro', 'faro_mareas', torre, 160, false, LUGARES.puertaFaro.x, LUGARES.puertaFaro.y)
 
     // --- Personas ---
@@ -189,7 +189,7 @@ export class MercadoScene extends Phaser.Scene {
     this.tweens.add({ targets: this.indicadorPerla, y: this.indicadorPerla.y - 8, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' })
 
     // --- Muelle y barca ---
-    this.barca = this.add.image(LUGARES.muelle.x - 120, 1010, 'barca').setScale(0.45).setDepth(profundidad(1010))
+    this.barca = this.add.image(300, 1010, 'barca').setScale(0.45).setDepth(profundidad(1010))
     void vestirBarca(this, this.barca, velaActual())
     this.tweens.add({ targets: this.barca, angle: 2, duration: 1600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' })
     this.agregarInteractivo('muelle', 'muelle_mareas', this.barca, 170, false, LUGARES.muelle.x, LUGARES.muelle.y)
