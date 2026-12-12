@@ -126,9 +126,24 @@ async function piezaColoreada(nombre: string, ref: Referencias, colores: Colores
   return c
 }
 
+// Qué dibujo de cuerpo corresponde a cada género y movilidad
+type ClaveCuerpo = keyof typeof PIEZAS.cuerpos
+const CUERPOS_POR_MOVILIDAD: Record<Apariencia['movilidad'], { varon: ClaveCuerpo; hembra: ClaveCuerpo }> = {
+  'a-pie': { varon: 'b', hembra: 'h' },
+  muletas: { varon: 'muletas-v', hembra: 'muletas-h' },
+  silla: { varon: 'silla', hembra: 'silla-h' },
+  'silla-deportiva': { varon: 'deportiva-v', hembra: 'deportiva-h' },
+  'silla-electrica': { varon: 'electrica-v', hembra: 'electrica-h' },
+}
+
+export function cuerpoDe(a: Apariencia): ClaveCuerpo {
+  const opciones = CUERPOS_POR_MOVILIDAD[a.movilidad] ?? CUERPOS_POR_MOVILIDAD['a-pie']
+  return a.genero === 'hembra' ? opciones.hembra : opciones.varon
+}
+
 // Arma el personaje completo según la apariencia elegida
 export async function generarAvatarIlustrado(a: Apariencia): Promise<AvatarIlustrado> {
-  const claveCuerpo = a.movilidad === 'silla' ? 'silla' : a.cuerpo
+  const claveCuerpo = cuerpoDe(a)
   const claveCabeza = CABEZAS[a.peinado] ?? 'corto'
   const B = PIEZAS.cuerpos[claveCuerpo]
   const C = PIEZAS.cabezas[claveCabeza]

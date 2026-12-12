@@ -52,9 +52,18 @@ export const ACCESORIOS = [
   { id: 'audifonos', nombre: 'Audífonos' },
 ] as const
 
+export const GENEROS = [
+  { id: 'varon', nombre: 'Varón' },
+  { id: 'hembra', nombre: 'Hembra' },
+] as const
+
+// 'silla' es la silla clásica (id conservado para personajes guardados)
 export const MOVILIDAD = [
   { id: 'a-pie', nombre: 'A pie' },
-  { id: 'silla', nombre: 'Silla de ruedas' },
+  { id: 'muletas', nombre: 'Muletas' },
+  { id: 'silla', nombre: 'Silla clásica' },
+  { id: 'silla-deportiva', nombre: 'Silla deportiva' },
+  { id: 'silla-electrica', nombre: 'Silla eléctrica' },
 ] as const
 
 // El dibujo simple ya no se ofrece; el id se conserva para leer personajes antiguos
@@ -75,10 +84,12 @@ export type Peinado = (typeof PEINADOS)[number]['id'] | (typeof PEINADOS_ILUSTRA
 export type Cuerpo = (typeof CUERPOS)[number]['id']
 export type Accesorio = (typeof ACCESORIOS)[number]['id']
 export type Movilidad = (typeof MOVILIDAD)[number]['id']
+export type Genero = (typeof GENEROS)[number]['id']
 export type Companero = (typeof COMPANEROS)[number]['id']
 
 export interface Apariencia {
   estilo: Estilo
+  genero: Genero
   cuerpo: Cuerpo
   lentes: boolean
   piel: string
@@ -97,6 +108,7 @@ export interface Avatar {
 export const AVATAR_INICIAL: Avatar = {
   apariencia: {
     estilo: 'ilustrado',
+    genero: 'varon',
     cuerpo: 'b',
     lentes: false,
     piel: TONOS_PIEL[2],
@@ -113,10 +125,11 @@ function alAzar<T>(lista: readonly T[]): T {
   return lista[Math.floor(Math.random() * lista.length)]
 }
 
-export function avatarAleatorio(movilidad: Movilidad): Avatar {
+export function avatarAleatorio(genero: Genero, movilidad: Movilidad): Avatar {
   return {
     apariencia: {
       estilo: 'ilustrado',
+      genero,
       cuerpo: 'b',
       lentes: Math.random() < 0.4,
       piel: alAzar(TONOS_PIEL),

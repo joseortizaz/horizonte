@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { IMAGENES, generarAvatarIlustrado } from './ilustrado'
 import type { AvatarIlustrado } from './ilustrado'
 import {
-  ACCESORIOS_ILUSTRADO, AVATAR_INICIAL, COLORES_CABELLO, COLORES_ROPA, COMPANEROS,
+  ACCESORIOS_ILUSTRADO, AVATAR_INICIAL, COLORES_CABELLO, COLORES_ROPA, COMPANEROS, GENEROS,
   LENTES, MOVILIDAD, PEINADOS_ILUSTRADO, TONOS_PIEL, avatarAleatorio,
 } from './tipos'
 import type { Apariencia, Avatar, Companero } from './tipos'
@@ -88,6 +88,7 @@ export function AvatarCreator({ inicial, onGuardar, onCancelar }: Props) {
           apariencia: {
             ...inicial.apariencia,
             estilo: 'ilustrado',
+            genero: inicial.apariencia.genero ?? 'varon',
             cuerpo: 'b',
             lentes: inicial.apariencia.lentes || inicial.apariencia.accesorio === 'lentes',
             accesorio: inicial.apariencia.accesorio === 'lentes' ? 'ninguno' : inicial.apariencia.accesorio,
@@ -139,12 +140,15 @@ export function AvatarCreator({ inicial, onGuardar, onCancelar }: Props) {
                 alt=""
               />
             </div>
-            <button type="button" className="opcion" onClick={() => setAvatar(avatarAleatorio(a.movilidad))}>
+            <button type="button" className="opcion" onClick={() => setAvatar(avatarAleatorio(a.genero, a.movilidad))}>
               Sorpréndeme
             </button>
           </div>
 
           <div className="creador-opciones">
+            <h3>Género</h3>
+            <Opciones opciones={GENEROS} valor={a.genero} onElegir={(id) => cambiar('genero', id)} />
+
             <h3>Tono de piel</h3>
             <Muestras colores={TONOS_PIEL} valor={a.piel} etiqueta="Tono de piel" onElegir={(c) => cambiar('piel', c)} />
 

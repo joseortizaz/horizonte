@@ -17,6 +17,7 @@ function normalizar(avatar: Avatar): Avatar {
       ...AVATAR_INICIAL.apariencia,
       ...ap,
       estilo: 'ilustrado',
+      genero: ap.genero ?? 'varon',
       cuerpo: 'b',
       lentes,
       accesorio: accesorio ?? 'ninguno',

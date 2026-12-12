@@ -40,7 +40,7 @@ function accesorio(a: Apariencia) {
 }
 
 function piernas(a: Apariencia) {
-  if (a.movilidad === 'silla') {
+  if (a.movilidad.startsWith('silla')) {
     return `<circle cx="32" cy="62" r="14" fill="none" stroke="#5d6d7e" stroke-width="3"/><circle cx="32" cy="62" r="2" fill="#5d6d7e"/><rect x="22" y="56" width="20" height="7" rx="3" fill="#2c3e50"/><rect x="36" y="60" width="7" height="12" rx="3" fill="#2c3e50"/>`
   }
   return `<rect x="24" y="56" width="7" height="18" rx="3" fill="#2c3e50"/><rect x="33" y="56" width="7" height="18" rx="3" fill="#2c3e50"/>`
