@@ -226,7 +226,7 @@ export class ArchipielagoScene extends Phaser.Scene {
     this.agregarInteractivo('faro', 'faro_oficios', torre, 150, false, CENTRO.x + FARO.x + 20, CENTRO.y - 150)
 
     const letrero = this.add
-      .text(CENTRO.x - 185, CENTRO.y + 30, '◀ Raíces', this.estiloEtiqueta(17))
+      .text(CENTRO.x - 185, CENTRO.y + 30, '⚓ Muelle', this.estiloEtiqueta(17))
       .setOrigin(0.5)
       .setDepth(PROF_ETIQUETA)
     this.agregarInteractivo('muelle', 'muelle_oficios', letrero, 130, false, CENTRO.x - 310, CENTRO.y + 30)

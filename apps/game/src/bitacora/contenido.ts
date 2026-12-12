@@ -157,4 +157,5 @@ export const NOMBRES_INSIGNIAS: Record<string, string> = {
   autoconocimiento: 'Autoconocimiento',
   perseverancia: 'Perseverancia',
   curiosidad: 'Curiosidad',
+  empatia: 'Empatía',
 }

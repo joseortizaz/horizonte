@@ -6,6 +6,7 @@ import { useDiario } from './useDiario'
 import { AVANCES, nombreArea } from './tipos'
 import type { Area, Meta } from './tipos'
 import { TIPOS, cargarTalleres, principales } from '../oficios/mapa'
+import { cargarRed, nombreRol } from '../vinculos/red'
 
 interface Props {
   desbloqueado: boolean
@@ -193,6 +194,33 @@ function Recordatorios() {
   )
 }
 
+// Después de la Ciudad de los Vínculos: Celeste sugiere cuidar la red de apoyo
+function SugerenciaVinculos({ metas, onTrazar }: { metas: Meta[]; onTrazar: (inicial: { area: Area; deseo: string }) => void }) {
+  const [persona, setPersona] = useState<string | null>(null)
+  const tieneRutaRelaciones = metas.some((m) => m.estado === 'activa' && m.area === 'relaciones')
+
+  useEffect(() => {
+    if (tieneRutaRelaciones) return
+    void cargarRed().then((red) => {
+      if (!red) return
+      const rol = [...red.contar, ...red.compartir, ...red.estudios, ...red.peligro].find((r) => r !== 'otro')
+      setPersona(rol ? `mi ${nombreRol(rol).toLowerCase()}` : 'alguien de mi red de apoyo')
+    })
+  }, [tieneRutaRelaciones])
+
+  if (tieneRutaRelaciones || !persona) return null
+  const deseo = `Escribirle o conversar esta semana con ${persona} y darle las gracias por estar`
+  return (
+    <section className="diario-sugerencia">
+      <strong>Una ruta que te sugiere Celeste</strong>
+      <p>Los hilos también se riegan. ¿Y si esta semana le dedicas un rato a alguien de tu red de apoyo?</p>
+      <button className="creador-guardar" onClick={() => onTrazar({ area: 'relaciones', deseo })}>
+        Trazar esta ruta
+      </button>
+    </section>
+  )
+}
+
 // Después del Archipiélago de los Oficios: Brisa sugiere comprobar el mapa "caminando"
 function SugerenciaVocacion({ metas, onTrazar }: { metas: Meta[]; onTrazar: (inicial: { area: Area; deseo: string }) => void }) {
   const [oficio, setOficio] = useState<string | null>(null)
@@ -308,6 +336,15 @@ export function Diario({ desbloqueado, onCerrar, onInsignia, onCambio }: Props) 
               seguridad está en riesgo, una persona adulta del equipo lo leerá para poder ayudarte.
             </p>
 
+            {activas.length < 3 && (
+              <SugerenciaVinculos
+                metas={datos.metas}
+                onTrazar={(inicial) => {
+                  setInicialRuta(inicial)
+                  setTrazando(true)
+                }}
+              />
+            )}
             {activas.length < 3 && (
               <SugerenciaVocacion
                 metas={datos.metas}

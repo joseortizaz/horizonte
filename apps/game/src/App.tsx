@@ -25,6 +25,7 @@ import { PantallaApoyo } from './riesgo/PantallaApoyo'
 import { Cuestionario } from './evaluacion/Cuestionario'
 import { TallerOficio } from './oficios/TallerOficio'
 import type { Taller } from './oficios/TallerOficio'
+import { RedApoyo } from './vinculos/RedApoyo'
 import { cambiarVela } from './game/estado'
 import type { EvaluacionPendiente } from './evaluacion/Cuestionario'
 import './App.css'
@@ -50,11 +51,24 @@ const RESUELTOS: Record<string, string> = {
   'taller:social': 'taller_social',
   'taller:emprendedor': 'taller_emprendedor',
   'taller:convencional': 'taller_convencional',
+  // Acto III
+  'llegada-vinculos': 'llegada_vinculos_vista',
+  celeste: 'conoce_a_celeste',
+  'celeste-despedida': 'insignia_empatia',
+  'eco-vinculos': 'eco_vinculos_resuelto',
+  'mediacion:amistad': 'mediacion_amistad',
+  'mediacion:familia': 'mediacion_familia',
+  'mediacion:pareja': 'mediacion_pareja',
 }
 
 // Escena de Phaser de cada región
-const ESCENAS: Record<string, string> = { raices: 'PuertoScene', oficios: 'ArchipielagoScene' }
-const ORIGEN_INSIGNIA: Record<string, string> = { raices: 'isla-raices', oficios: 'archipielago-oficios' }
+const ESCENAS: Record<string, string> = { raices: 'PuertoScene', oficios: 'ArchipielagoScene', vinculos: 'CiudadScene' }
+const ORIGEN_INSIGNIA: Record<string, string> = { raices: 'isla-raices', oficios: 'archipielago-oficios', vinculos: 'ciudad-vinculos' }
+const RUMBO: Record<string, string> = {
+  raices: 'Rumbo a la Isla de las Raíces…',
+  oficios: 'Rumbo al Archipiélago de los Oficios…',
+  vinculos: 'Rumbo a la Ciudad de los Vínculos…',
+}
 
 export default function App() {
   const { session, cargando } = useSession()
@@ -183,7 +197,9 @@ function Juego({ session, avatar, partida, actual, guardar, onEditarPersonaje }:
 }) {
   const [faros, setFaros] = useState(partida.faros.length)
   const [mensaje, setMensaje] = useState(
-    partida.region === 'oficios'
+    partida.region === 'vinculos'
+      ? 'Recorre la Ciudad de los Vínculos y escucha a su gente.'
+      : partida.region === 'oficios'
       ? 'Navega entre las islitas del Archipiélago de los Oficios.'
       : partida.faros.includes('raices')
         ? 'El Faro de las Raíces ya brilla. La barca de la orilla sur te lleva al Archipiélago de los Oficios.'
@@ -198,6 +214,7 @@ function Juego({ session, avatar, partida, actual, guardar, onEditarPersonaje }:
     const n = new Narrativa(partida.narrativa, companero)
     n.fijarVariable('faro_encendido', partida.faros.includes('raices'))
     n.fijarVariable('faro_oficios_encendido', partida.faros.includes('oficios'))
+    n.fijarVariable('faro_vinculos_encendido', partida.faros.includes('vinculos'))
     return n
   })
   // Lo que ya está resuelto en la isla, para que el juego no lo vuelva a mostrar
@@ -278,6 +295,20 @@ function Juego({ session, avatar, partida, actual, guardar, onEditarPersonaje }:
   const tallerPendiente = useRef<Taller | null>(null)
   const viajarPendiente = useRef<string | null>(null)
 
+  // Acto III: la red de apoyo (se abre al cerrar el diálogo del faro de la ciudad)
+  const [redAbierta, setRedAbierta] = useState(false)
+  const redPendiente = useRef(false)
+  const terminarRed = useCallback(
+    (guardada: boolean) => {
+      setRedAbierta(false)
+      EventBus.emit('reanudar')
+      if (!guardada) return // puede volver al faro cuando quiera
+      narrativa.fijarVariable('red_apoyo_hecha', true)
+      EventBus.emit('hablar', 'faro_vinculos_luz')
+    },
+    [narrativa]
+  )
+
   // La vela diseñada en el taller de colores (para dibujar la barca)
   useEffect(() => {
     void supabase
@@ -304,7 +335,7 @@ function Juego({ session, avatar, partida, actual, guardar, onEditarPersonaje }:
       void guardar({ region, posicion: null, narrativa: narrativa.guardarEstado() }).then(() => {
         EventBus.emit('cambiar-escena', { escena: ESCENAS[region], partida: { ...actual.current }, resueltos: resueltosAhora() })
       })
-      setMensaje(region === 'oficios' ? 'Rumbo al Archipiélago de los Oficios…' : 'Rumbo a la Isla de las Raíces…')
+      setMensaje(RUMBO[region] ?? '')
     },
     [actual, guardar, narrativa, resueltosAhora]
   )
@@ -407,6 +438,18 @@ function Juego({ session, avatar, partida, actual, guardar, onEditarPersonaje }:
           setMensaje('Misión: navega a las islitas y prueba al menos cuatro oficios (0 / 6).')
         } else if (tipo === 'fin-acto-2') {
           setMensaje('Fin del Acto II. Mira tu Mapa de oficios en la Bitácora y traza una ruta en tu Diario.')
+        } else if (tipo === 'mision-celeste') {
+          setMensaje('Habla con la mujer del bolso de cartas, en la plaza.')
+        } else if (tipo === 'mision-vinculos') {
+          setMensaje('Misión: escucha a las dos partes de cada conflicto y ayúdalas a conversar (0 / 3).')
+        } else if (tipo === 'mediacion-completada') {
+          EventBus.emit('resolver', `mediacion:${valor}`)
+          const n = Number(narrativa.leerVariable('mediaciones') ?? 0)
+          setMensaje(n >= 3 ? 'Conflictos resueltos: 3 / 3. ¡Sube al faro de la colina!' : `Conflictos resueltos: ${n} / 3`)
+        } else if (tipo === 'red-apoyo') {
+          redPendiente.current = true
+        } else if (tipo === 'fin-acto-3') {
+          setMensaje('Fin del Acto III. Mira tu red de apoyo en la Bitácora y traza una ruta en tu Diario.')
         } else if (tipo === 'fin-acto-1') {
           setMensaje('Fin del Acto I. Traza tus rutas en el Diario o zarpa en la barca de la orilla sur.')
           ofrecerAlCerrarDialogo.current = true
@@ -434,6 +477,11 @@ function Juego({ session, avatar, partida, actual, guardar, onEditarPersonaje }:
       tallerPendiente.current = null
       EventBus.emit('pausar')
       setTaller(id)
+    }
+    if (redPendiente.current) {
+      redPendiente.current = false
+      EventBus.emit('pausar')
+      setRedAbierta(true)
     }
     if (viajarPendiente.current) {
       const region = viajarPendiente.current
@@ -478,6 +526,9 @@ function Juego({ session, avatar, partida, actual, guardar, onEditarPersonaje }:
       if (id === 'oficios') {
         narrativa.fijarVariable('faro_oficios_encendido', true)
         setMensaje('¡El Faro de los Oficios brilla! Cuéntaselo a Brisa, en el muelle.')
+      } else if (id === 'vinculos') {
+        narrativa.fijarVariable('faro_vinculos_encendido', true)
+        setMensaje('¡El Faro de los Vínculos brilla! Cuéntaselo a Celeste, en la plaza.')
       } else {
         narrativa.fijarVariable('faro_encendido', true)
         setMensaje(
@@ -495,6 +546,10 @@ function Juego({ session, avatar, partida, actual, guardar, onEditarPersonaje }:
       // Primera llegada al archipiélago: la escena de bienvenida empieza sola
       if (region === 'oficios') {
         if (!narrativa.leerVariable('llegada_oficios_vista')) window.setTimeout(() => alHablar('llegada_oficios'), 600)
+        return
+      }
+      if (region === 'vinculos') {
+        if (!narrativa.leerVariable('llegada_vinculos_vista')) window.setTimeout(() => alHablar('llegada_vinculos'), 600)
         return
       }
       void (consultaEvaluacion.current ?? Promise.resolve(null)).then((e) => {
@@ -606,6 +661,7 @@ function Juego({ session, avatar, partida, actual, guardar, onEditarPersonaje }:
       )}
 
       {taller && <TallerOficio taller={taller} onTerminar={terminarTaller} />}
+      {redAbierta && <RedApoyo onTerminar={terminarRed} />}
       {evaluacion && <Cuestionario evaluacion={evaluacion} onCerrar={cerrarEvaluacion} />}
       {apoyo && <PantallaApoyo nivel={apoyo} onCerrar={cerrarApoyo} />}
 

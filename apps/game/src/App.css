@@ -1169,6 +1169,8 @@ body:has(.panel) {
 .etapa-3 { background: #27ae60; }
 .etapa-4 { background: #8e44ad; }
 .etapa-5 { background: #1b4f72; }
+.etapa-6 { background: #af601a; }
+.etapa-7 { background: #6e2c00; }
 
 .panel-tabla-contenedor {
   overflow-x: auto;
@@ -2278,6 +2280,67 @@ body:has(.panel) {
 /* Mapa de oficios (Bitácora) */
 .mapa-oficios {
   grid-column: 1 / -1;
+}
+
+/* Red de apoyo (Ciudad de los Vínculos) */
+.red-roles {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.red-nadie {
+  display: block;
+  margin: 12px auto 0;
+}
+.red-navegacion {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 20px;
+}
+.red-paso h2,
+.red-resumen {
+  text-align: center;
+}
+.red-circulos {
+  width: min(380px, 100%);
+  display: block;
+  margin: 0 auto;
+}
+.red-circulos-yo {
+  fill: #ffffff;
+  font-weight: bold;
+  font-size: 15px;
+}
+.red-circulos-chip {
+  fill: #ffffff;
+  stroke: #2874a6;
+  stroke-width: 1.5;
+}
+.red-circulos-rol {
+  fill: #1c2833;
+  font-size: 13px;
+}
+.red-ayuda {
+  text-align: left;
+  background: #fdedec;
+  border-left: 5px solid #c0392b;
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin: 16px auto 0;
+  max-width: 560px;
+}
+.red-ayuda p {
+  margin: 6px 0;
+}
+.mi-red {
+  margin-top: 16px;
+}
+.mi-red-lista dt {
+  font-weight: bold;
+  margin-top: 10px;
+}
+.mi-red-lista dd {
+  margin: 2px 0 0;
 }
 .mapa-hexagono {
   width: min(340px, 100%);

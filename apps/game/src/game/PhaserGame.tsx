@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import * as Phaser from 'phaser'
 import { PuertoScene } from './scenes/PuertoScene'
 import { ArchipielagoScene } from './scenes/ArchipielagoScene'
+import { CiudadScene } from './scenes/CiudadScene'
 import { COLOR_MAR, VISTA } from './arte/isla'
 import { cargarElemento, generarAvatarIlustrado } from '../avatar/ilustrado'
 import type { AvatarIlustrado } from '../avatar/ilustrado'
@@ -57,7 +58,12 @@ export function PhaserGame({ avatar, partida, resueltos }: {
         },
       },
       // La primera escena de la lista es la que arranca: la de la región guardada
-      scene: partida.region === 'oficios' ? [ArchipielagoScene, PuertoScene] : [PuertoScene, ArchipielagoScene],
+      scene:
+        partida.region === 'vinculos'
+          ? [CiudadScene, PuertoScene, ArchipielagoScene]
+          : partida.region === 'oficios'
+            ? [ArchipielagoScene, PuertoScene, CiudadScene]
+            : [PuertoScene, ArchipielagoScene, CiudadScene],
     })
     }
     iniciar()

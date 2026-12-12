@@ -43,9 +43,29 @@ VAR eco_oficios_resuelto = false
 VAR respuesta_eco_oficios = ""   // ceder | separar | preguntar
 VAR insignia_curiosidad = false
 
+// --- Acto III: Ciudad de los Vínculos ---
+VAR llegada_vinculos_vista = false
+VAR conoce_a_celeste = false
+VAR mediaciones = 0
+VAR respuestas_asertivas = 0    // de 0 a 9: cuántas veces eligió la forma asertiva al mediar
+VAR escuche_dani = false
+VAR escuche_leo = false
+VAR mediacion_amistad = false
+VAR escuche_yuli = false
+VAR escuche_rosa = false
+VAR mediacion_familia = false
+VAR escuche_sami = false
+VAR escuche_andy = false
+VAR mediacion_pareja = false
+VAR eco_vinculos_resuelto = false
+VAR respuesta_eco_vinculos = ""  // callar | valentia | elegir
+VAR red_apoyo_hecha = false
+VAR insignia_empatia = false
+
 // --- Variables que el juego actualiza desde fuera ---
 VAR faro_encendido = false
 VAR faro_oficios_encendido = false
+VAR faro_vinculos_encendido = false
 VAR ultimo_disfrute = 0   // 1 a 4: cuánto disfrutó el último minijuego
 
 -> DONE
@@ -385,23 +405,44 @@ Tu brújula... ¡mira! La aguja empezó a moverse. # hablante: companero
     }
     -> DONE
 }
-La barca está lista. Al norte, entre la niebla que se disipa, se ven varias islitas. # hablante: companero
-{ llegada_oficios_vista:
-    ¿Volvemos al Archipiélago de los Oficios? # hablante: companero
+{ faro_oficios_encendido:
+    La barca está lista. ¿A dónde vamos? # hablante: companero
 - else:
-    Es el Archipiélago de los Oficios. Dicen que en cada islita vive alguien que ama lo que hace. # hablante: companero
+    La barca está lista. Al norte, entre la niebla que se disipa, se ven varias islitas. # hablante: companero
+    { llegada_oficios_vista:
+        ¿Volvemos al Archipiélago de los Oficios? # hablante: companero
+    - else:
+        Es el Archipiélago de los Oficios. Dicen que en cada islita vive alguien que ama lo que hace. # hablante: companero
+    }
 }
-+ [Zarpar.]
++ [Zarpar al Archipiélago de los Oficios.]
     Sueltas la cuerda. El viento empuja la vela. # evento: viajar:oficios
++ { faro_oficios_encendido } [Zarpar a la Ciudad de los Vínculos.]
+    Sueltas la cuerda y pones rumbo a las luces de la costa. # evento: viajar:vinculos
 + [Todavía no.]
     Aquí estaré cuando quieras. # hablante: companero
 - -> DONE
 
 === muelle_oficios ===
-Desde este muelle se puede volver a la Isla de las Raíces. # hablante: companero
+{ faro_oficios_encendido:
+    Desde este muelle se puede volver a la Isla de las Raíces... o seguir hacia la costa, donde brillan las luces de una ciudad. # hablante: companero
+- else:
+    Desde este muelle se puede volver a la Isla de las Raíces. # hablante: companero
+}
 + [Volver a la Isla de las Raíces.]
     Pones rumbo al sur. # evento: viajar:raices
++ { faro_oficios_encendido } [Ir a la Ciudad de los Vínculos.]
+    Pones rumbo a la costa. Las luces de la ciudad se hacen más grandes. # evento: viajar:vinculos
 + [Seguir explorando el archipiélago.]
+- -> DONE
+
+=== muelle_vinculos ===
+La barca espera amarrada al muelle del malecón. # hablante: companero
++ [Volver a la Isla de las Raíces.]
+    Pones rumbo a la isla. # evento: viajar:raices
++ [Ir al Archipiélago de los Oficios.]
+    Pones rumbo a las islitas. # evento: viajar:oficios
++ [Seguir en la ciudad.]
 - -> DONE
 
 
@@ -670,4 +711,408 @@ De todo lo que probaste, ¿qué te sorprendió más de ti? # hablante: companero
 - Una luz cálida sube por la torre y se derrama sobre el mar. # evento: encender-faro
 ~ faro_oficios_encendido = true
 ¡Mira cómo brillan todas las islitas! Vamos a contárselo a Brisa, en el muelle. # hablante: companero
+-> DONE
+
+
+// ######################################################
+//  ACTO III — CIUDAD DE LOS VÍNCULOS (borrador 1)
+//  Familia, amistades y relaciones.
+//  En tres barrios hay un conflicto entre dos personas. El jugador escucha
+//  a cada una y luego las ayuda a conversar, en tres pasos:
+//  abrir la conversación → entender lo que cada quien necesita → llegar a un acuerdo.
+//  En cada paso hay una opción asertiva, una pasiva y una agresiva (sin marcarlas).
+//  En el malecón (noviazgo) no se media "entre iguales": se acompaña a Sami
+//  y se habla con honestidad con Andy, porque el control no es un malentendido.
+// ######################################################
+
+// ======================================================
+//  LLEGADA Y CELESTE — la cartera de la ciudad
+// ======================================================
+=== llegada_vinculos ===
+~ llegada_vinculos_vista = true
+La barca se arrima al muelle del malecón. Calles, balcones, música que sale de una ventana, gente que se saluda de lejos.
+¡Cuánta gente! Aquí todo el mundo parece conocerse... y también discutir un poco. # hablante: companero
+Desde la plaza, una mujer con un bolso lleno de cartas levanta la mano. # evento: mision-celeste
+-> DONE
+
+=== celeste ===
+{ conoce_a_celeste:
+    -> celeste_reencuentro
+}
+~ conoce_a_celeste = true
+¡Llegaste en buen momento! Soy Celeste, la cartera. Llevo años repartiendo cartas en esta ciudad. # hablante: Celeste
+Las cartas van de una persona a otra, como los hilos que nos unen. Y últimamente hay hilos enredados. # hablante: Celeste
+En la cancha, dos amigos ya no se hablan. En el barrio de las casas, una madre y su hija discuten cada noche. Y en el malecón hay una pareja que me preocupa. # hablante: Celeste
+¿Te animas a escucharlos? No se trata de decir quién tiene la razón, sino de ayudar a que se escuchen. # hablante: Celeste
++ [Me animo.]
+    Así me gusta. # hablante: Celeste
++ [No sé si sabré hacerlo.]
+    Nadie nace sabiendo. Basta con escuchar de verdad: eso ya es mucho. # hablante: Celeste
+- Escucha a las dos personas de cada conflicto antes de intentar ayudar. Cuando resuelvas los tres, sube al faro de la colina. # hablante: Celeste # evento: mision-vinculos
+-> DONE
+
+= celeste_reencuentro
+{
+- faro_vinculos_encendido && not insignia_empatia:
+    -> celeste_despedida
+- faro_vinculos_encendido:
+    Ya no se me enredan tantas cartas. Gracias a ti, la ciudad conversa mejor. # hablante: Celeste
+- mediaciones >= 3:
+    ¡Los tres hilos desenredados! Sube al faro de la colina. # hablante: Celeste
+- mediaciones > 0:
+    {mediaciones == 1: Ya ayudaste en un conflicto. Faltan dos.|Ya ayudaste en dos conflictos. Falta uno.} # hablante: Celeste
+- else:
+    Empieza por donde quieras: la cancha, el barrio de las casas o el malecón. # hablante: Celeste
+}
+-> DONE
+
+= celeste_despedida
+¡Mira cómo brilla el faro! Desde la colina se ven todas las ventanas encendidas. # hablante: Celeste
+Hoy escuchaste antes de opinar, y ayudaste a otros a decir lo que necesitaban sin hacerse daño. # hablante: Celeste
+~ insignia_empatia = true
+Eso tiene un nombre: Empatía. Ponerse en el lugar de otra persona sin dejar de ser tú. # hablante: Celeste # evento: insignia:empatia
+Y lo que dibujaste en el faro, tu red de apoyo, quedó en tu Bitácora. Cuídala: los hilos también se riegan, como las plantas. # hablante: Celeste
+Un último consejo de cartera: escríbele o habla esta semana con alguien de tu red. A veces un "gracias" desenreda más que mil discusiones. # hablante: Celeste
+Puedes anotarlo como una ruta en tu Diario de Navegación. # hablante: Celeste # evento: fin-acto-3
+-> DONE
+
+
+// ======================================================
+//  BARRIO DE LA CANCHA — amistad y presión de grupo
+//  Dani no quiso "capear" la clase con el grupo y se burlaron en el chat.
+//  Leo, su mejor amigo, se rio de los memes para no quedar mal.
+// ======================================================
+=== dani ===
+{ mediacion_amistad:
+    Leo y yo volvimos a jugar juntos. Y en el chat ya nadie me dice aburrido... bueno, casi nadie. # hablante: Dani
+    -> DONE
+}
+{ not escuche_dani:
+    ~ escuche_dani = true
+    Dani patea una pelota contra la pared, una y otra vez.
+    ¿Tú también vienes a decirme que soy un aburrido? # hablante: Dani
+    El grupo quería capear la clase de mañana para irse a la playa. Yo dije que no, que tengo examen y que no me da la gana meterme en un lío. # hablante: Dani
+    Desde entonces me mandan memes en el chat. Y Leo, que es mi mejor amigo desde primero, se rio de todos. # hablante: Dani
+    Eso es lo que más me duele. Los demás, me da igual. Leo no. # hablante: Dani
+- else:
+    Si Leo quiere hablar, que hable. Yo no voy a rogar. # hablante: Dani
+}
+-> oferta_amistad
+
+=== leo ===
+{ mediacion_amistad:
+    Al final le dije al grupo que yo tampoco iba. Y no pasó nada malo, ¿sabes? # hablante: Leo
+    -> DONE
+}
+{ not escuche_leo:
+    ~ escuche_leo = true
+    Leo mira el celular sentado en las gradas, sin escribir nada.
+    Dani está bravo conmigo por unos memes. Fue una broma, todo el mundo se reía. # hablante: Leo
+    Si yo no me río, el grupo me deja fuera también. Llevo un año tratando de que me acepten. # hablante: Leo
+    Además, Dani podía haber ido. Una clase no es para tanto. # hablante: Leo
+    ...Aunque sí, me siento mal. Pero no sé cómo arreglarlo sin quedar como el flojo del grupo. # hablante: Leo
+- else:
+    No sé ni qué decirle a Dani. # hablante: Leo
+}
+-> oferta_amistad
+
+=== oferta_amistad ===
+{ not (escuche_dani && escuche_leo):
+    { escuche_dani:
+        Escuchamos a Dani. ¿Y si hablamos también con Leo? Está en las gradas. # hablante: companero
+    - else:
+        Ya sabemos qué piensa Leo. Falta escuchar a Dani, junto a la pared de la cancha. # hablante: companero
+    }
+    -> DONE
+}
+Ya escuchamos a los dos. ¿Los ayudamos a conversar? # hablante: companero
++ [Sí, vamos a reunirlos.]
+    -> mediacion_amistad_conversa
++ [Todavía no.]
+    Cuando quieras. Siguen aquí. # hablante: companero
+    -> DONE
+
+= mediacion_amistad_conversa
+Dani y Leo se sientan en las gradas, cada uno en una punta. Nadie habla.
++ [«Leo, te pasaste. Pídele perdón ahora mismo.»]
+    Leo cruza los brazos. "¿Y por qué yo? Si fue una broma."
+    Cuando empiezas acusando, la otra persona se defiende en vez de escuchar. # hablante: companero
++ [«¿Qué tal si cada uno cuenta cómo lo vivió, sin interrumpir?»]
+    ~ respuestas_asertivas += 1
+    Dani respira hondo y empieza. Leo, por primera vez, no mira el celular. # hablante: companero
++ [«Mejor no me meto. Ustedes sabrán.»]
+    Los dos se quedan mirando al piso. Sin alguien que abra la puerta, el silencio sigue. # hablante: companero
+- Dani cuenta lo de los memes. Leo cuenta lo del grupo. Al final, los dos están algo más tranquilos.
+¿Qué crees que necesita cada uno? # hablante: companero
++ [Dani necesita saber que la amistad con Leo es real, y Leo necesita sentir que pertenece a algún lugar.]
+    ~ respuestas_asertivas += 1
+    Eso es. Detrás de cada enfado hay algo que la persona necesita. # hablante: companero
++ [Dani necesita dejar de ser tan delicado.]
+    Dani se levanta, dolido. Minimizar lo que alguien siente casi nunca ayuda. # hablante: companero
+    Lo que necesita es saber si su amistad con Leo es real. Y Leo, sentir que pertenece a algún lugar. # hablante: companero
++ [No sé, eso es cosa de ellos.]
+    A veces ayudar es solo ponerle nombre a lo que pasa: Dani necesita saber que la amistad es real; Leo, sentir que pertenece. # hablante: companero
+- Leo se rasca la cabeza. "Pero si le doy la espalda al grupo, me quedo solo."
++ [«Ve con el grupo. Si no, te van a dejar fuera.»]
+    Dani baja la mirada. Esa respuesta le pide a Leo que siga haciendo algo que no quiere. # hablante: companero
+    Ceder a la presión trae paz un rato, pero te aleja de quien eres. # hablante: companero
++ [«Ese grupo no sirve. Bórralos a todos.»]
+    Leo se pone a la defensiva: "Tampoco son malas personas."
+    Cambiar a alguien a la fuerza no funciona. Mejor ayudarlo a decidir por sí mismo. # hablante: companero
++ [«Puedes decir que no a algo y seguir siendo parte del grupo. Y un amigo de verdad no te pide que te burles de otro.»]
+    ~ respuestas_asertivas += 1
+    Leo se queda pensando. "...Tienes razón. Si me aceptan solo cuando me río de Dani, no me están aceptando a mí."
+- Leo le extiende la mano a Dani. "Perdóname por los memes. Mañana voy a clase contigo."
+Dani duda un segundo y le choca la mano. "Y después, partido. Tú pagas el agua."
+~ mediacion_amistad = true
+~ mediaciones += 1
+-> cierre_mediacion("amistad")
+
+
+// ======================================================
+//  BARRIO DE LAS CASAS — familia y convivencia
+//  Yuli (16) llegó tarde sin avisar y su mamá, Rosa, le quitó el celular.
+//  Yuli cuida a su hermanito todas las tardes y siente que nadie lo valora.
+// ======================================================
+=== yuli ===
+{ mediacion_familia:
+    Ahora le escribo a mi mamá cuando salgo. Y los sábados me toca salir a mí; ella cuida a Nico. # hablante: Yuli
+    -> DONE
+}
+{ not escuche_yuli:
+    ~ escuche_yuli = true
+    Yuli está sentada en la acera, frente a su casa, con los ojos rojos.
+    Mi mamá me quitó el celular por una semana. Llegué una hora tarde, sí. Pero estaba en casa de una amiga, no en la calle. # hablante: Yuli
+    Todas las tardes cuido a mi hermanito Nico mientras ella trabaja. Le hago la tarea, le doy de comer... # hablante: Yuli
+    Y la única vez que salgo, me castiga. Es como si nada de lo que hago contara. # hablante: Yuli
+- else:
+    No pienso entrar. Total, ella no me va a escuchar. # hablante: Yuli
+}
+-> oferta_familia
+
+=== rosa ===
+{ mediacion_familia:
+    Gracias por lo del otro día. En esta casa se habla mejor desde entonces. # hablante: Rosa
+    -> DONE
+}
+{ not escuche_rosa:
+    ~ escuche_rosa = true
+    Una señora con uniforme de trabajo barre el frente de la casa con fuerza, como si barriera algo más.
+    Soy Rosa, la mamá de Yuli. Anoche eran las diez y ella no aparecía. No contestaba el teléfono. # hablante: Rosa
+    Este barrio de noche no es seguro. Yo me imaginé lo peor. Cuando llegó, me salió todo de golpe. # hablante: Rosa
+    Trabajo doble turno. Sin ella no podría con Nico. Ya sé que me ayuda mucho... pero no me lo pone fácil. # hablante: Rosa
+- else:
+    Si quiere hablar, que entre. La puerta está abierta. # hablante: Rosa
+}
+-> oferta_familia
+
+=== oferta_familia ===
+{ not (escuche_yuli && escuche_rosa):
+    { escuche_yuli:
+        Escuchamos a Yuli. Su mamá está barriendo frente a la casa. # hablante: companero
+    - else:
+        Ya conocemos la versión de Rosa. Yuli está sentada en la acera. # hablante: companero
+    }
+    -> DONE
+}
+Ya escuchamos a las dos. ¿Las ayudamos a conversar? # hablante: companero
++ [Sí, vamos a reunirlas.]
+    -> mediacion_familia_conversa
++ [Todavía no.]
+    Cuando quieras. # hablante: companero
+    -> DONE
+
+= mediacion_familia_conversa
+Rosa deja la escoba. Yuli se levanta de la acera. Se miran de lejos.
++ [«Rosa, usted exageró. Devuélvale el celular.»]
+    Rosa se pone seria. "¿Y tú quién eres para decirme cómo criar a mi hija?"
+    Tomar partido de entrada hace que la otra parte se cierre. # hablante: companero
++ [«Mejor me voy, esto es asunto de familia.»]
+    Yuli vuelve a sentarse. A veces una persona de fuera ayuda justamente porque no está metida en la pelea. # hablante: companero
++ [«Las dos se quieren y las dos están cansadas. ¿Pueden contarse lo que sintieron anoche?»]
+    ~ respuestas_asertivas += 1
+    Rosa suspira. Yuli asiente. Por primera vez desde anoche, ninguna levanta la voz. # hablante: companero
+- Rosa cuenta el miedo que pasó. Yuli cuenta lo cansada que está.
+¿Qué necesita cada una? # hablante: companero
++ [Yuli necesita ser más obediente.]
+    Yuli aprieta los labios. Reducirlo a obedecer deja fuera lo que ella siente. # hablante: companero
+    Rosa necesita saber que su hija está a salvo. Yuli necesita que se reconozca lo que hace y tener un poco de libertad. # hablante: companero
++ [Rosa necesita saber que su hija está a salvo. Yuli necesita que se reconozca lo que hace y tener un poco de libertad.]
+    ~ respuestas_asertivas += 1
+    Rosa mira a Yuli. "No sabía que te sentías así."
++ [Necesitan que alguien decida por ellas.]
+    Las soluciones duran más cuando las deciden quienes las van a cumplir. # hablante: companero
+    Rosa necesita saber que su hija está a salvo. Yuli necesita que se reconozca lo que hace y tener un poco de libertad. # hablante: companero
+- "¿Y entonces qué hacemos?", pregunta Rosa.
++ [«Que Yuli no salga más, así se acaba el problema.»]
+    Yuli se enoja otra vez. Un acuerdo que solo pide a una parte no es un acuerdo. # hablante: companero
++ [«¿Qué tal un trato? Yuli avisa por mensaje dónde está y a qué hora vuelve, y un día a la semana Rosa cuida a Nico para que Yuli salga.»]
+    ~ respuestas_asertivas += 1
+    Las dos se miran y casi sonríen. "Trato hecho", dicen al mismo tiempo. # hablante: companero
++ [«Hagan lo que quieran, pero no peleen.»]
+    Sin un acuerdo concreto, la próxima pelea es cuestión de tiempo. # hablante: companero
+- Al final quedan en algo: Yuli avisará por mensaje dónde está y cuándo vuelve; Rosa cuidará a Nico los sábados para que Yuli salga.
+Rosa le devuelve el celular. "Para que me escribas", le dice, y la abraza.
+~ mediacion_familia = true
+~ mediaciones += 1
+-> cierre_mediacion("familia")
+
+
+// ======================================================
+//  EL MALECÓN — noviazgo sano
+//  Andy revisa el celular de Sami y se molesta si sale con sus amistades.
+//  Aquí no se busca un punto medio: celos que controlan no son amor.
+// ======================================================
+=== sami ===
+{ mediacion_pareja:
+    Hablé con mi tía, como me dijiste. Me sentí mucho más acompañada. Y Andy está yendo a hablar con el orientador. # hablante: Sami
+    -> DONE
+}
+{ not escuche_sami:
+    ~ escuche_sami = true
+    Sami mira el mar con el celular en la mano. La pantalla se enciende una y otra vez.
+    Es Andy. Si no le contesto rápido, se pone mal. # hablante: Sami
+    Me pidió la clave del celular "para que no haya secretos". Ahora revisa mis mensajes y se molesta si hablo con mis amigos. # hablante: Sami
+    Dice que es porque me quiere mucho. Y yo también lo quiero... pero últimamente estoy cansada y no veo a nadie. # hablante: Sami
+- else:
+    ¿Tú crees que es normal? Ya no sé. # hablante: Sami
+}
+-> oferta_pareja
+
+=== andy ===
+{ mediacion_pareja:
+    Me di cuenta de que lo que yo llamaba cuidar era controlar. Estoy aprendiendo a confiar. # hablante: Andy
+    -> DONE
+}
+{ not escuche_andy:
+    ~ escuche_andy = true
+    Andy camina de un lado a otro del malecón, mirando el celular.
+    Sami no me contesta. Seguro está con esos amigos suyos. # hablante: Andy
+    Si no tiene nada que esconder, ¿por qué le molesta que vea su celular? Es lo que hacen las parejas. # hablante: Andy
+    Es que me da miedo que me deje. Cuando no sé dónde está, me pongo mal. # hablante: Andy
+- else:
+    Solo quiero saber dónde está. ¿Es mucho pedir? # hablante: Andy
+}
+-> oferta_pareja
+
+=== oferta_pareja ===
+{ not (escuche_sami && escuche_andy):
+    { escuche_sami:
+        Escuchamos a Sami. Andy está más allá, en el malecón. # hablante: companero
+    - else:
+        Ya escuchamos a Andy. Sami está mirando el mar, junto a la baranda. # hablante: companero
+    }
+    -> DONE
+}
+Esto es distinto a los otros conflictos. Aquí no hay dos versiones de un malentendido: revisar el celular y prohibir amistades es controlar. # hablante: companero
+Podemos acompañar a Sami y hablarle claro a Andy. ¿Vamos? # hablante: companero
++ [Sí, vamos.]
+    -> mediacion_pareja_conversa
++ [Todavía no.]
+    Aquí estaremos. # hablante: companero
+    -> DONE
+
+= mediacion_pareja_conversa
+Te sientas al lado de Sami. "¿Tú qué piensas?", te pregunta.
++ [«Eso es amor. Si te cela es porque le importas.»]
+    Sami asiente, pero se le apaga la mirada. # hablante: companero
+    Ese es un mito muy común. Los celos que controlan no son una prueba de amor: el amor sano se basa en la confianza. # hablante: companero
++ [«Revisarte el celular y alejarte de tus amigos no es cuidarte. Mereces confianza y tener tu propia vida.»]
+    ~ respuestas_asertivas += 1
+    Sami se queda callada un rato. "Nadie me lo había dicho así."
++ [«Déjalo hoy mismo. No hay nada más que hablar.»]
+    Sami se encoge. "No es tan fácil..."
+    Decidir por otra persona, aunque sea con buena intención, la deja sola con la decisión. Mejor acompañar. # hablante: companero
+- Andy se acerca. "¿Qué le estás diciendo a mi pareja?"
++ [«Eres un tóxico. Deja a Sami en paz.»]
+    Andy se enfurece y se va. Un insulto cierra la puerta justo cuando más falta hace abrirla. # hablante: companero
+    Andy vuelve al rato, más calmado. Lo intentamos de nuevo, sin insultos. # hablante: companero
++ [«Sentir celos le pasa a cualquiera. Controlar a alguien, no está bien. Si tienes miedo, háblalo sin revisar ni prohibir.»]
+    ~ respuestas_asertivas += 1
+    Andy baja el celular. "Es que... tengo miedo de que me deje."
++ [«Nada, nada. Sigan como estaban.»]
+    Sami te mira, decepcionada. Callar ante el control hace que parezca normal. # hablante: companero
+- Andy confiesa que su miedo viene de antes, de otras cosas. Sami le dice que lo quiere, pero que necesita respirar.
+Sami te mira: "¿Y si después sigue igual?"
++ [«Puedes contárselo a una persona adulta de confianza. No tienes que resolverlo sin ayuda.»]
+    ~ respuestas_asertivas += 1
+    Sami asiente. "Mi tía siempre me escucha. Voy a hablar con ella."
++ [«Aguanta un poco más, seguro cambia.»]
+    Esperar a que el otro cambie solo, sin ayuda ni límites, suele alargar el problema. # hablante: companero
+    Lo mejor es contárselo a una persona adulta de confianza. # hablante: companero
++ [«Eso es problema tuyo.»]
+    Sami se aleja un paso. Nadie debería pasar por algo así sin compañía. # hablante: companero
+    Lo mejor es contárselo a una persona adulta de confianza. # hablante: companero
+- Andy promete devolverle la privacidad a Sami y hablar con el orientador del liceo sobre sus miedos.
+Si alguna vez vives algo parecido, no tienes que guardártelo: cuéntaselo a alguien de confianza. Y si te sientes en peligro, pide ayuda enseguida. # hablante: companero
+~ mediacion_pareja = true
+~ mediaciones += 1
+-> cierre_mediacion("pareja")
+
+
+// Final común de cada conflicto
+=== cierre_mediacion(id) ===
+{
+- mediaciones >= 3:
+    ¡Desenredamos los tres hilos! El faro de la colina nos espera. # hablante: companero # evento: mediacion-completada:{id}
+- mediaciones == 1:
+    Un hilo menos enredado. Quedan dos conflictos en la ciudad. # hablante: companero # evento: mediacion-completada:{id}
+- else:
+    Ya van dos. Queda un conflicto por resolver. # hablante: companero # evento: mediacion-completada:{id}
+}
+-> DONE
+
+
+// ======================================================
+//  EL ECO DE LOS VÍNCULOS — "no necesitas a nadie"
+//  Aparece en la plaza tras dos conflictos resueltos.
+// ======================================================
+=== eco_vinculos ===
+La niebla se arremolina en medio de la plaza y toma forma. Esta vez el Eco habla bajito, casi como un secreto.
+Puedes con todo sin que nadie te ayude. No necesitas a nadie. # hablante: Eco
+Si le cuentas a alguien lo que te pasa, se va a burlar o lo va a contar. Pedir ayuda es de débiles. # hablante: Eco
++ [Tiene razón. Mejor me lo guardo todo.]
+    ~ respuesta_eco_vinculos = "callar"
+    Guardarse las cosas a veces protege... pero cargarlo todo sin ayuda pesa demasiado. # hablante: companero
+    No hay que contárselo a todo el mundo. Basta con alguien de confianza. # hablante: companero
++ [Pedir ayuda también es de valientes.]
+    ~ respuesta_eco_vinculos = "valentia"
+    ¡Eso! Hace falta valor para decir "no puedo solo con esto". # hablante: companero
++ [No a todo el mundo. Pero sí a quien me ha demostrado que puedo confiar.]
+    ~ respuesta_eco_vinculos = "elegir"
+    Exacto. La confianza se elige y se construye poco a poco. # hablante: companero
+- El Eco repite "no necesitas a nadie"... pero su voz se mezcla con la música de la plaza hasta que ya no se escucha.
+~ eco_vinculos_resuelto = true
+Este Eco quiere que te aísles. Ahora ya sabes reconocerlo. # hablante: companero # evento: ocultar:eco
+-> DONE
+
+
+// ======================================================
+//  EL FARO DE LOS VÍNCULOS — en la colina
+//  Antes de encenderlo, el jugador dibuja su red de apoyo (pantalla aparte).
+// ======================================================
+=== faro_vinculos ===
+{ faro_vinculos_encendido:
+    El faro ilumina las ventanas de toda la ciudad. Detrás de cada una hay alguien con quien contar. # hablante: companero
+    -> DONE
+}
+{ mediaciones < 3:
+    El faro está apagado. En su puerta hay tres nudos de cuerda, muy apretados. # hablante: companero
+    Celeste dijo que primero hay que ayudar en los tres conflictos. Llevamos {mediaciones}. # hablante: companero
+    -> DONE
+}
+{ not eco_vinculos_resuelto:
+    Algo se mueve en la niebla de la plaza... Mejor resolver eso antes de subir. # hablante: companero
+    -> DONE
+}
+Los tres nudos de la puerta se aflojan solos. Dentro, en la pared, hay círculos dibujados, unos dentro de otros.
+Este faro se enciende con los hilos de quien lo visita. ¿Con quién cuentas tú? # hablante: companero
+No hace falta escribir nombres: basta con decir quién es para ti. # hablante: companero # evento: red-apoyo
+-> DONE
+
+// Lo llama el juego cuando el jugador termina su red de apoyo
+=== faro_vinculos_luz ===
+Cada círculo de la pared se ilumina, uno tras otro. La luz sube por la torre y se derrama sobre la ciudad. # evento: encender-faro
+~ faro_vinculos_encendido = true
+¡Mira! Se encendieron todas las ventanas. Vamos a contárselo a Celeste, en la plaza. # hablante: companero
 -> DONE
