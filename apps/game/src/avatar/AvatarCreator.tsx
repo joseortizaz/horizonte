@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react'
-import { avatarSvg, svgADataUri } from './dibujo'
 import { IMAGENES, generarAvatarIlustrado } from './ilustrado'
 import type { AvatarIlustrado } from './ilustrado'
 import {
-  ACCESORIOS, ACCESORIOS_ILUSTRADO, AVATAR_INICIAL, COLORES_CABELLO, COLORES_ROPA, COMPANEROS, CUERPOS,
-  ESTILOS, LENTES, MOVILIDAD, PEINADOS, PEINADOS_ILUSTRADO, TONOS_PIEL, avatarAleatorio,
+  ACCESORIOS_ILUSTRADO, AVATAR_INICIAL, COLORES_CABELLO, COLORES_ROPA, COMPANEROS,
+  LENTES, MOVILIDAD, PEINADOS_ILUSTRADO, TONOS_PIEL, avatarAleatorio,
 } from './tipos'
-import type { Apariencia, Avatar, Companero, Estilo } from './tipos'
+import type { Apariencia, Avatar, Companero } from './tipos'
 
 function imagenCompanero(id: Companero) {
   return IMAGENES[id]
@@ -18,7 +17,6 @@ function useVistaIlustrada(a: Apariencia) {
   const clave = JSON.stringify(a)
   useEffect(() => {
     const ap = JSON.parse(clave) as Apariencia
-    if (ap.estilo !== 'ilustrado') return
     let activo = true
     generarAvatarIlustrado(ap)
       .then((v) => activo && setVista(v))
@@ -28,20 +26,6 @@ function useVistaIlustrada(a: Apariencia) {
     }
   }, [clave])
   return vista
-}
-
-// Al cambiar de estilo, adapta las opciones que solo existen en uno de los dos
-function conEstilo(a: Apariencia, estilo: Estilo): Apariencia {
-  if (estilo === 'ilustrado') {
-    const lentes = a.lentes || a.accesorio === 'lentes'
-    return { ...a, estilo, lentes, accesorio: a.accesorio === 'lentes' ? 'ninguno' : a.accesorio }
-  }
-  return {
-    ...a,
-    estilo,
-    peinado: a.peinado === 'rizado-largo' ? 'rizado' : a.peinado,
-    accesorio: a.lentes && a.accesorio === 'ninguno' ? 'lentes' : a.accesorio,
-  }
 }
 
 interface Props {
@@ -96,11 +80,24 @@ function Opciones<T extends string>({ opciones, valor, onElegir }: {
 }
 
 export function AvatarCreator({ inicial, onGuardar, onCancelar }: Props) {
-  const [avatar, setAvatar] = useState<Avatar>(inicial ?? AVATAR_INICIAL)
+  // Los personajes antiguos (dibujo simple o "Cuerpo 1") se abren ya en el estilo ilustrado
+  const [avatar, setAvatar] = useState<Avatar>(() =>
+    inicial
+      ? {
+          ...inicial,
+          apariencia: {
+            ...inicial.apariencia,
+            estilo: 'ilustrado',
+            cuerpo: 'b',
+            lentes: inicial.apariencia.lentes || inicial.apariencia.accesorio === 'lentes',
+            accesorio: inicial.apariencia.accesorio === 'lentes' ? 'ninguno' : inicial.apariencia.accesorio,
+          },
+        }
+      : AVATAR_INICIAL
+  )
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState('')
   const a = avatar.apariencia
-  const ilustrado = a.estilo === 'ilustrado'
   const vistaIlustrada = useVistaIlustrada(a)
 
   function cambiar<K extends keyof Apariencia>(campo: K, valor: Apariencia[K]) {
@@ -127,16 +124,12 @@ export function AvatarCreator({ inicial, onGuardar, onCancelar }: Props) {
         <div className="creador-cuerpo">
           <div className="creador-vista">
             <div className="creador-escenario">
-              {ilustrado ? (
-                vistaIlustrada && (
-                  <img
-                    src={vistaIlustrada.url}
-                    style={{ height: (vistaIlustrada.alto / vistaIlustrada.altoReferencia) * 210, width: 'auto' }}
-                    alt="Vista previa de tu personaje"
-                  />
-                )
-              ) : (
-                <img src={svgADataUri(avatarSvg(a))} width={160} height={200} alt="Vista previa de tu personaje" />
+              {vistaIlustrada && (
+                <img
+                  src={vistaIlustrada.url}
+                  style={{ height: (vistaIlustrada.alto / vistaIlustrada.altoReferencia) * 210, width: 'auto' }}
+                  alt="Vista previa de tu personaje"
+                />
               )}
               <img
                 className="creador-companero"
@@ -146,64 +139,37 @@ export function AvatarCreator({ inicial, onGuardar, onCancelar }: Props) {
                 alt=""
               />
             </div>
-            <button type="button" className="opcion" onClick={() => setAvatar(avatarAleatorio(a.estilo, a.movilidad))}>
+            <button type="button" className="opcion" onClick={() => setAvatar(avatarAleatorio(a.movilidad))}>
               Sorpréndeme
             </button>
           </div>
 
           <div className="creador-opciones">
-            <h3>Estilo de dibujo</h3>
-            <Opciones
-              opciones={ESTILOS}
-              valor={a.estilo}
-              onElegir={(id) => setAvatar((actual) => ({ ...actual, apariencia: conEstilo(actual.apariencia, id) }))}
-            />
-
-            {ilustrado && a.movilidad !== 'silla' && (
-              <>
-                <h3>Cuerpo</h3>
-                <Opciones opciones={CUERPOS} valor={a.cuerpo} onElegir={(id) => cambiar('cuerpo', id)} />
-              </>
-            )}
-
             <h3>Tono de piel</h3>
             <Muestras colores={TONOS_PIEL} valor={a.piel} etiqueta="Tono de piel" onElegir={(c) => cambiar('piel', c)} />
 
             <h3>Peinado</h3>
-            {ilustrado ? (
-              <Opciones opciones={PEINADOS_ILUSTRADO} valor={a.peinado} onElegir={(id) => cambiar('peinado', id)} />
-            ) : (
-              <Opciones opciones={PEINADOS} valor={a.peinado} onElegir={(id) => cambiar('peinado', id)} />
-            )}
+            <Opciones opciones={PEINADOS_ILUSTRADO} valor={a.peinado} onElegir={(id) => cambiar('peinado', id)} />
 
             <h3>Color de cabello</h3>
             <Muestras colores={COLORES_CABELLO} valor={a.cabello} etiqueta="Color de cabello" onElegir={(c) => cambiar('cabello', c)} />
 
-            <h3>{ilustrado ? 'Color de la sudadera' : 'Color de ropa'}</h3>
+            <h3>Color de la sudadera</h3>
             <Muestras colores={COLORES_ROPA} valor={a.ropa} etiqueta="Color de ropa" onElegir={(c) => cambiar('ropa', c)} />
 
-            {ilustrado ? (
-              <>
-                <h3>Lentes</h3>
-                <Opciones
-                  opciones={LENTES}
-                  valor={a.lentes ? 'si' : 'no'}
-                  onElegir={(id) => cambiar('lentes', id === 'si')}
-                />
+            <h3>Lentes</h3>
+            <Opciones
+              opciones={LENTES}
+              valor={a.lentes ? 'si' : 'no'}
+              onElegir={(id) => cambiar('lentes', id === 'si')}
+            />
 
-                <h3>Accesorio</h3>
-                <Opciones
-                  opciones={ACCESORIOS_ILUSTRADO}
-                  valor={a.accesorio === 'lentes' ? 'ninguno' : a.accesorio}
-                  onElegir={(id) => cambiar('accesorio', id)}
-                />
-              </>
-            ) : (
-              <>
-                <h3>Accesorio</h3>
-                <Opciones opciones={ACCESORIOS} valor={a.accesorio} onElegir={(id) => cambiar('accesorio', id)} />
-              </>
-            )}
+            <h3>Accesorio</h3>
+            <Opciones
+              opciones={ACCESORIOS_ILUSTRADO}
+              valor={a.accesorio === 'lentes' ? 'ninguno' : a.accesorio}
+              onElegir={(id) => cambiar('accesorio', id)}
+            />
 
             <h3>Movilidad</h3>
             <Opciones opciones={MOVILIDAD} valor={a.movilidad} onElegir={(id) => cambiar('movilidad', id)} />

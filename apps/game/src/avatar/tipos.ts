@@ -28,6 +28,7 @@ export const PEINADOS_ILUSTRADO = [
   { id: 'rapado', nombre: 'Rapado' },
 ] as const
 
+// 'a' ya no se ofrece (se veía raro); se conserva el id para personajes guardados
 export const CUERPOS = [
   { id: 'a', nombre: 'Cuerpo 1' },
   { id: 'b', nombre: 'Cuerpo 2' },
@@ -56,9 +57,10 @@ export const MOVILIDAD = [
   { id: 'silla', nombre: 'Silla de ruedas' },
 ] as const
 
+// El dibujo simple ya no se ofrece; el id se conserva para leer personajes antiguos
 export const ESTILOS = [
   { id: 'ilustrado', nombre: 'Ilustrado' },
-  { id: 'clasico', nombre: 'Dibujo simple (más opciones)' },
+  { id: 'clasico', nombre: 'Dibujo simple' },
 ] as const
 
 export const COMPANEROS = [
@@ -111,18 +113,17 @@ function alAzar<T>(lista: readonly T[]): T {
   return lista[Math.floor(Math.random() * lista.length)]
 }
 
-export function avatarAleatorio(estilo: Estilo, movilidad: Movilidad): Avatar {
-  const ilustrado = estilo === 'ilustrado'
+export function avatarAleatorio(movilidad: Movilidad): Avatar {
   return {
     apariencia: {
-      estilo,
-      cuerpo: alAzar(CUERPOS).id,
+      estilo: 'ilustrado',
+      cuerpo: 'b',
       lentes: Math.random() < 0.4,
       piel: alAzar(TONOS_PIEL),
-      peinado: ilustrado ? alAzar(PEINADOS_ILUSTRADO).id : alAzar(PEINADOS).id,
+      peinado: alAzar(PEINADOS_ILUSTRADO).id,
       cabello: alAzar(COLORES_CABELLO),
       ropa: alAzar(COLORES_ROPA),
-      accesorio: ilustrado ? alAzar(ACCESORIOS_ILUSTRADO).id : alAzar(ACCESORIOS).id,
+      accesorio: alAzar(ACCESORIOS_ILUSTRADO).id,
       movilidad,
     },
     companero: alAzar(COMPANEROS).id,

@@ -6,11 +6,22 @@ import type { Apariencia, Avatar, Companero } from './tipos'
 
 // Personajes guardados antes de que existiera el estilo ilustrado:
 // pasan al dibujo ilustrado conservando lo que eligieron (peinado, lentes, silla, colores)
+// El dibujo simple y el "Cuerpo 1" ya no existen: esos personajes pasan al ilustrado con el cuerpo actual
 function normalizar(avatar: Avatar): Avatar {
   const ap = avatar.apariencia as Partial<Apariencia>
-  const estilo = ap.estilo ?? 'ilustrado'
   const lentes = ap.lentes ?? ap.accesorio === 'lentes'
-  return { ...avatar, apariencia: { ...AVATAR_INICIAL.apariencia, ...ap, estilo, lentes } }
+  const accesorio = ap.accesorio === 'lentes' ? 'ninguno' : ap.accesorio
+  return {
+    ...avatar,
+    apariencia: {
+      ...AVATAR_INICIAL.apariencia,
+      ...ap,
+      estilo: 'ilustrado',
+      cuerpo: 'b',
+      lentes,
+      accesorio: accesorio ?? 'ninguno',
+    },
+  }
 }
 
 // Carga y guarda el personaje del usuario en Supabase.
