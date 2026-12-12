@@ -19,7 +19,7 @@ import type { Partida, Posicion } from '../../partida/tipos'
 //  Fondo ilustrado (apagado y con el faro encendido) y una máscara de lo caminable.
 // ======================================================
 
-export const BOSQUE = { ancho: 2190, alto: 1232 }
+export const BOSQUE = { ancho: 2190, alto: 1095 }
 export const MUNDO_BOSQUE = 30 // marca de las posiciones guardadas en esta región
 
 const VELOCIDAD = 320
@@ -42,20 +42,20 @@ const PROF_AVISO = 320
 
 // Lugares del bosque (coordenadas del mundo de 2190 × 1232, sobre la ilustración)
 const LUGARES = {
-  inicio: { x: 650, y: 975 }, // en el embarcadero, al llegar
-  muelle: { x: 620, y: 1000 },
-  faro: { x: 956, y: 180 },
-  puertaFaro: { x: 900, y: 330 },
-  eco: { x: 1250, y: 690 },
+  inicio: { x: 660, y: 880 }, // en el embarcadero, al llegar
+  muelle: { x: 620, y: 900 },
+  faro: { x: 952, y: 150 },
+  puertaFaro: { x: 900, y: 290 },
+  eco: { x: 1250, y: 600 },
 }
 
 // Guardianes del bosque. `estacion` = el tema de su reto.
 const PERSONAS = [
-  { id: 'yaya', nombre: 'Yaya', x: 800, y: 930, estacion: null },
-  { id: 'lucio', nombre: 'Don Lucio', x: 430, y: 440, estacion: 'sueno' },
-  { id: 'marisol', nombre: 'Marisol', x: 1600, y: 540, estacion: 'calma' },
-  { id: 'joel', nombre: 'Joel', x: 1150, y: 720, estacion: 'pantallas' },
-  { id: 'rafa', nombre: 'Rafa', x: 1680, y: 900, estacion: 'sustancias' },
+  { id: 'yaya', nombre: 'Yaya', x: 800, y: 830, estacion: null },
+  { id: 'lucio', nombre: 'Don Lucio', x: 430, y: 410, estacion: 'sueno' },
+  { id: 'marisol', nombre: 'Marisol', x: 1590, y: 490, estacion: 'calma' },
+  { id: 'joel', nombre: 'Joel', x: 1130, y: 645, estacion: 'pantallas' },
+  { id: 'rafa', nombre: 'Rafa', x: 1690, y: 805, estacion: 'sustancias' },
 ] as const
 
 interface Interactivo {
@@ -143,13 +143,13 @@ export class BosqueScene extends Phaser.Scene {
     this.fondoEncendido = fondoExtendido(this, 'bosque-encendido', BOSQUE.ancho, BOSQUE.alto)
       .setDepth(0.5)
       .setAlpha(this.faroEncendido ? 1 : 0)
-    this.etiqueta(330, 330, 'Claro del Descanso', 20)
-    this.etiqueta(1760, 640, 'Cascada de la Calma', 20)
-    this.etiqueta(1150, 860, 'Sendero de las Pantallas', 20)
-    this.etiqueta(1840, 1060, 'La Fogata', 20)
+    this.etiqueta(330, 290, 'Claro del Descanso', 20)
+    this.etiqueta(1760, 560, 'Cascada de la Calma', 20)
+    this.etiqueta(1150, 770, 'Sendero de las Pantallas', 20)
+    this.etiqueta(1840, 940, 'La Fogata', 20)
 
     // --- Faro sobre la roca: una zona invisible sobre su dibujo ---
-    const torre = this.add.zone(LUGARES.faro.x, LUGARES.faro.y, 120, 260)
+    const torre = this.add.zone(LUGARES.faro.x, LUGARES.faro.y, 120, 240)
     this.agregarInteractivo('faro', 'faro_pulso', torre, 160, false, LUGARES.puertaFaro.x, LUGARES.puertaFaro.y)
 
     // --- Personas ---
@@ -191,7 +191,7 @@ export class BosqueScene extends Phaser.Scene {
     this.tweens.add({ targets: this.indicadorYaya, y: this.indicadorYaya.y - 8, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' })
 
     // --- Muelle y barca ---
-    this.barca = this.add.image(LUGARES.muelle.x - 150, 1090, 'barca').setScale(0.45).setDepth(profundidad(1090))
+    this.barca = this.add.image(LUGARES.muelle.x - 150, 990, 'barca').setScale(0.45).setDepth(profundidad(990))
     void vestirBarca(this, this.barca, velaActual())
     this.tweens.add({ targets: this.barca, angle: 2, duration: 1600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' })
     this.agregarInteractivo('muelle', 'muelle_pulso', this.barca, 170, false, LUGARES.muelle.x, LUGARES.muelle.y)
