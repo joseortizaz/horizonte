@@ -21,9 +21,9 @@ export const PEINADOS = [
 // Opciones del estilo ilustrado (piezas recortadas de los dibujos)
 export const PEINADOS_ILUSTRADO = [
   { id: 'corto', nombre: 'Corto' },
-  { id: 'largo', nombre: 'Largo lacio' },
+  { id: 'largo', nombre: 'Lacio' },
   { id: 'rizado', nombre: 'Rizado corto' },
-  { id: 'rizado-largo', nombre: 'Rizado largo' },
+  { id: 'rizado-largo', nombre: 'Ondulado' },
   { id: 'mono', nombre: 'Moño' },
   { id: 'rapado', nombre: 'Rapado' },
 ] as const
