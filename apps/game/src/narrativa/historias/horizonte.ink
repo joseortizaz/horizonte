@@ -1178,7 +1178,7 @@ Junto al embarcadero, una mujer con sombrero de ala ancha te hace señas con un 
     -> yaya_reencuentro
 }
 ~ conoce_a_yaya = true
-¡Bienvenida la gente nueva! Soy Yaya, guardabosques. Cuido este bosque desde que era una chiquita. # hablante: Yaya
+¡Bienvenida la gente nueva! Soy Yaya, guardabosques. Cuido este bosque desde que era bien joven. # hablante: Yaya
 Este es el Bosque del Pulso. Late como un corazón: cuando quienes lo visitan están cansados o estresados, el bosque se apaga un poco. # hablante: Yaya
 Y veo que tu compañero viene apagado también. # hablante: Yaya
 Es verdad... nadie puede andar a mil todo el tiempo. # hablante: companero
