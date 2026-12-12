@@ -5,6 +5,7 @@ import type { LeerVariable } from './contenido'
 import { MapaOficios } from '../oficios/MapaOficios'
 import { MiRed } from '../vinculos/MiRed'
 import { MiPulso } from '../pulso/MiPulso'
+import { MiMercado } from '../mercado/MiMercado'
 import { UnirseAGrupo } from './UnirseAGrupo'
 import { NotaPagina } from './NotaPagina'
 import { PantallaApoyo } from '../riesgo/PantallaApoyo'
@@ -137,6 +138,7 @@ export function Bitacora({ userId, nombre, leer, faros, onCerrar }: Props) {
         <MapaOficios />
         <MiRed />
         <MiPulso />
+        <MiMercado />
 
         <section className="bitacora-insignias">
           <h2>Mis insignias</h2>

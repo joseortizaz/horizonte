@@ -8,6 +8,7 @@ import type { Area, Meta } from './tipos'
 import { TIPOS, cargarTalleres, principales } from '../oficios/mapa'
 import { cargarRed, nombreRol } from '../vinculos/red'
 import { HABITOS, cargarPulso } from '../pulso/pulso'
+import { cargarMercado, formatoRD } from '../mercado/mercado'
 
 interface Props {
   desbloqueado: boolean
@@ -195,6 +196,31 @@ function Recordatorios() {
   )
 }
 
+// Después del Mercado de las Mareas: Doña Perla sugiere la meta de ahorro (si no cupo en el Diario)
+function SugerenciaMercado({ metas, onTrazar }: { metas: Meta[]; onTrazar: (inicial: { area: Area; deseo: string }) => void }) {
+  const [deseo, setDeseo] = useState<string | null>(null)
+  const tieneRutaDinero = metas.some((m) => m.estado === 'activa' && m.area === 'finanzas')
+
+  useEffect(() => {
+    if (tieneRutaDinero) return
+    void cargarMercado().then((m) => {
+      const meta = m?.meta
+      if (meta) setDeseo(`Ahorrar ${formatoRD(meta.monto)} para ${meta.para.charAt(0).toLowerCase()}${meta.para.slice(1)}`)
+    })
+  }, [tieneRutaDinero])
+
+  if (tieneRutaDinero || !deseo) return null
+  return (
+    <section className="diario-sugerencia">
+      <strong>Una ruta que te sugiere Doña Perla</strong>
+      <p>Tu meta de ahorro todavía no está en el Diario. ¿La trazamos para revisarla cada semana?</p>
+      <button className="creador-guardar" onClick={() => onTrazar({ area: 'finanzas', deseo })}>
+        Trazar esta ruta
+      </button>
+    </section>
+  )
+}
+
 // Después del Bosque del Pulso: Yaya sugiere practicar el hábito elegido
 function SugerenciaPulso({ metas, onTrazar }: { metas: Meta[]; onTrazar: (inicial: { area: Area; deseo: string }) => void }) {
   const [habito, setHabito] = useState<string | null>(null)
@@ -362,6 +388,15 @@ export function Diario({ desbloqueado, onCerrar, onInsignia, onCambio }: Props) 
               seguridad está en riesgo, una persona adulta del equipo lo leerá para poder ayudarte.
             </p>
 
+            {activas.length < 3 && (
+              <SugerenciaMercado
+                metas={datos.metas}
+                onTrazar={(inicial) => {
+                  setInicialRuta(inicial)
+                  setTrazando(true)
+                }}
+              />
+            )}
             {activas.length < 3 && (
               <SugerenciaPulso
                 metas={datos.metas}

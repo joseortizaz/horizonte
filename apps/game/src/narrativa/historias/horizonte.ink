@@ -77,11 +77,29 @@ VAR respuesta_eco_pulso = ""    // aguantar | descansar | respeto
 VAR habitos_elegidos = false
 VAR insignia_autocuidado = false
 
+// --- Acto V: Mercado de las Mareas ---
+VAR llegada_mareas_vista = false
+VAR conoce_a_perla = false
+VAR puestos = 0
+VAR puesto_vitrina = false
+VAR puesto_alcancia = false
+VAR puesto_suerte = false
+VAR puesto_cyber = false
+VAR respuestas_mercado_sabias = 0
+VAR simulacion_hecha = false
+VAR ahorro_simulacion = 0        // lo pone el juego al terminar las Cuatro Mareas
+VAR meta_simulacion_lograda = false
+VAR eco_mareas_resuelto = false
+VAR respuesta_eco_mareas = ""    // aparentar | valor | esperar
+VAR meta_ahorro_hecha = false
+VAR insignia_prudencia = false
+
 // --- Variables que el juego actualiza desde fuera ---
 VAR faro_encendido = false
 VAR faro_oficios_encendido = false
 VAR faro_vinculos_encendido = false
 VAR faro_pulso_encendido = false
+VAR faro_mareas_encendido = false
 VAR ultimo_disfrute = 0   // 1 a 4: cuánto disfrutó el último minijuego
 
 -> DONE
@@ -437,6 +455,8 @@ Tu brújula... ¡mira! La aguja empezó a moverse. # hablante: companero
     Sueltas la cuerda y pones rumbo a las luces de la costa. # evento: viajar:vinculos
 + { faro_vinculos_encendido } [Zarpar al Bosque del Pulso.]
     Sueltas la cuerda y remontas el río hacia los árboles altos. # evento: viajar:pulso
++ { faro_pulso_encendido } [Zarpar al Mercado de las Mareas.]
+    Sueltas la cuerda y pones rumbo al puerto de los toldos de colores. # evento: viajar:mareas
 + [Todavía no.]
     Aquí estaré cuando quieras. # hablante: companero
 - -> DONE
@@ -453,6 +473,8 @@ Tu brújula... ¡mira! La aguja empezó a moverse. # hablante: companero
     Pones rumbo a la costa. Las luces de la ciudad se hacen más grandes. # evento: viajar:vinculos
 + { faro_vinculos_encendido } [Ir al Bosque del Pulso.]
     Pones rumbo al río que se pierde entre los árboles. # evento: viajar:pulso
++ { faro_pulso_encendido } [Ir al Mercado de las Mareas.]
+    Pones rumbo al puerto de los toldos de colores. # evento: viajar:mareas
 + [Seguir explorando el archipiélago.]
 - -> DONE
 
@@ -464,18 +486,39 @@ La barca espera amarrada al muelle del malecón. # hablante: companero
     Pones rumbo a las islitas. # evento: viajar:oficios
 + { faro_vinculos_encendido } [Ir al Bosque del Pulso.]
     Remontas el río hacia los árboles altos. # evento: viajar:pulso
++ { faro_pulso_encendido } [Ir al Mercado de las Mareas.]
+    Pones rumbo al puerto de los toldos de colores. # evento: viajar:mareas
 + [Seguir en la ciudad.]
 - -> DONE
 
 === muelle_pulso ===
-La barca espera amarrada al embarcadero del río. # hablante: companero
+{ faro_pulso_encendido:
+    La barca espera amarrada al embarcadero. Río abajo, en la costa, se ven los toldos de colores de un mercado. # hablante: companero
+- else:
+    La barca espera amarrada al embarcadero del río. # hablante: companero
+}
 + [Volver a la Isla de las Raíces.]
     Pones rumbo a la isla. # evento: viajar:raices
 + [Ir al Archipiélago de los Oficios.]
     Pones rumbo a las islitas. # evento: viajar:oficios
 + [Ir a la Ciudad de los Vínculos.]
     Pones rumbo a la costa. # evento: viajar:vinculos
++ { faro_pulso_encendido } [Ir al Mercado de las Mareas.]
+    Bajas por el río hasta el mar. Al fondo, los toldos del mercado ondean con el viento. # evento: viajar:mareas
 + [Seguir en el bosque.]
+- -> DONE
+
+=== muelle_mareas ===
+La barca espera amarrada al muelle del mercado, subiendo y bajando con la marea. # hablante: companero
++ [Volver a la Isla de las Raíces.]
+    Pones rumbo a la isla. # evento: viajar:raices
++ [Ir al Archipiélago de los Oficios.]
+    Pones rumbo a las islitas. # evento: viajar:oficios
++ [Ir a la Ciudad de los Vínculos.]
+    Pones rumbo a la costa. # evento: viajar:vinculos
++ [Ir al Bosque del Pulso.]
+    Remontas el río hacia los árboles altos. # evento: viajar:pulso
++ [Seguir en el mercado.]
 - -> DONE
 
 
@@ -1405,4 +1448,293 @@ Este faro se enciende con una promesa pequeña. Elige un hábito que quieras sem
 La semilla que elegiste se ilumina. La luz sube por la torre y late sobre el bosque. # evento: encender-faro
 ~ faro_pulso_encendido = true
 ¡El bosque está latiendo otra vez! Vamos a contárselo a Yaya, en el embarcadero. # hablante: companero
+-> DONE
+
+
+// ======================================================
+//  ACTO V — MERCADO DE LAS MAREAS
+//  El dinero entra y sale como la marea. Cuatro puestos (necesidades y deseos,
+//  ahorro, apuestas y préstamos, estafas), la simulación de las Cuatro Mareas
+//  y, en el faro, una meta de ahorro que va al Diario.
+//  Prevención: no se pregunta cuánto dinero tiene el joven ni su familia.
+// ======================================================
+=== llegada_mareas ===
+~ llegada_mareas_vista = true
+La barca entra en un puerto lleno de toldos de colores. Huele a frituras, a fruta madura y a sal.
+Pregoneros cantan precios, una bocina pone bachata y las olas suben y bajan bajo los tablones del muelle.
+¡Cuánta gente! Aquí todo el mundo vende o compra algo. # hablante: companero
+Junto a un puesto de pescado, una señora con un collar de perlas y una libreta te llama con la mano. # evento: mision-perla
+-> DONE
+
+=== perla ===
+{ conoce_a_perla:
+    -> perla_reencuentro
+}
+~ conoce_a_perla = true
+¡Llegó gente nueva al mercado! Yo soy Doña Perla. Llevo cuarenta años vendiendo pescado en este muelle. # hablante: Doña Perla
+Este es el Mercado de las Mareas. Aquí el dinero hace lo mismo que el mar: entra y sale. # hablante: Doña Perla
+Quien no lo cuida se queda varado cuando baja la marea. Y quien aprende a manejarlo navega tranquilo, aunque tenga poquito. # hablante: Doña Perla
+Hay cuatro puestos que te conviene visitar: La Vitrina de Kiara, La Alcancía de Don Ramón, la Esquina de Nando y el Cyber de Vale. # hablante: Doña Perla
+Cada quien tiene algo que contarte. Y cuando pases por los cuatro, vuelve conmigo: te tengo una prueba. # hablante: Doña Perla # evento: mision-mercado
+-> DONE
+
+= perla_reencuentro
+{
+- faro_mareas_encendido && not insignia_prudencia:
+    -> perla_despedida
+- faro_mareas_encendido:
+    La marea está alta y el mercado brilla. Vuelve cuando quieras revisar tu meta. # hablante: Doña Perla
+- simulacion_hecha:
+    Ya pasaste las Cuatro Mareas. Ahora sube al faro del espigón: allí se pone una meta de verdad. # hablante: Doña Perla
+- puestos >= 4:
+    -> perla_simulacion
+- puestos > 0:
+    Llevas {puestos} de cuatro puestos. Se te ve más despierto el ojo para los negocios. # hablante: Doña Perla
+- else:
+    Empieza por el puesto que quieras. Los toldos de colores te guían. # hablante: Doña Perla
+}
+-> DONE
+
+= perla_simulacion
+¡Los cuatro puestos! Ahora te toca la prueba de las Cuatro Mareas. # hablante: Doña Perla
+Vas a manejar tu propio dinero durante cuatro semanas de juego. Cada semana entra una cantidad, hay gastos que no se pueden saltar... y tentaciones. # hablante: Doña Perla
+La meta es ahorrar para algo que quieras. A ver cómo te va. # hablante: Doña Perla # evento: simulacion
+-> DONE
+
+= perla_despedida
+¡Mira el mar! La marea subió y todo el mercado brilla. # hablante: Doña Perla
+Aprendiste a separar lo que necesitas de lo que quieres, a apartar antes de gastar, a decirle que no a la suerte fácil y a desconfiar de lo que parece regalado. # hablante: Doña Perla
+~ insignia_prudencia = true
+Eso se llama prudencia: pensar antes de gastar y cuidar hoy lo que vas a necesitar mañana. # hablante: Doña Perla # evento: insignia:prudencia
+Tu meta de ahorro quedó en tu Diario de Navegación. Revísala cada semana, aunque sea para echarle un pesito. # hablante: Doña Perla # evento: fin-acto-5
+-> DONE
+
+
+// Lo llama el juego al terminar la simulación (con ahorro_simulacion y meta_simulacion_lograda)
+=== cierre_simulacion ===
+~ simulacion_hecha = true
+{ meta_simulacion_lograda:
+    ¡Llegaste a la meta con RD${ahorro_simulacion}! Eso no es suerte: es tomar buenas decisiones una semana tras otra. # hablante: Doña Perla
+- else:
+    Juntaste RD${ahorro_simulacion}. No llegaste a la meta esta vez, y eso también enseña: ahora sabes en qué se te fue el dinero. # hablante: Doña Perla
+}
+En la vida pasa igual: lo que se ahorra no es lo que sobra, es lo que se aparta primero. # hablante: Doña Perla
+Ahora sube al faro del espigón. Allí te vas a poner una meta de ahorro de verdad, la tuya. # hablante: Doña Perla # evento: simulacion-completada
+-> DONE
+
+
+
+// ======================================================
+//  LA VITRINA — necesidades y deseos
+// ======================================================
+=== kiara ===
+{ puesto_vitrina:
+    Antes de comprar, pregúntate: ¿lo necesito o lo quiero? Y si lo quiero, ¿puedo esperar? # hablante: Kiara
+    -> DONE
+}
+En un puesto lleno de tenis y gorras brillantes, una muchacha acomoda la vitrina mientras graba un video con el celular.
+¡Hola! Soy Kiara. Vendo de todo lo que está de moda... y por eso sé cómo funciona el truco. # hablante: Kiara
+Mira este video: un influencer dice que "si no tienes estos tenis, no estás en nada". Cuestan RD$6,500. ¿Qué te dices? # hablante: Kiara
++ [«Tengo que tenerlos ya, como sea.»]
+    Ese es justo el truco: hacerte sentir que te falta algo. Mañana sale otro modelo y otra vez te van a hacer sentir igual. # hablante: Kiara
++ [«¿Los necesito o los quiero? Mis tenis todavía sirven.»]
+    ~ respuestas_mercado_sabias += 1
+    ¡Esa es la pregunta! Querer algo no tiene nada de malo. Pero saber que es un deseo te deja decidir con calma. # hablante: Kiara
++ [«Que me los compren en mi casa, cueste lo que cueste.»]
+    En muchas casas el dinero viene contado para la comida, la luz y los pasajes. Pedir está bien; exigir algo que aprieta a tu familia, no tanto. # hablante: Kiara
+- Otra. Te sale un anuncio: "¡Oferta solo por hoy! 50 % de descuento. Quedan 3 unidades." # hablante: Kiara
++ [Comprar ya, antes de que se acabe.]
+    "Solo por hoy" y "quedan 3" son frases para que compres sin pensar. Casi siempre la oferta vuelve, o aparece otra. # hablante: Kiara
++ [Esperar dos días. Si todavía lo quiero, veo si me alcanza.]
+    ~ respuestas_mercado_sabias += 1
+    ¡La regla de las 48 horas! La mitad de las veces, al tercer día ya ni te acuerdas de lo que querías. # hablante: Kiara
++ [Comprar dos, porque está barato.]
+    Lo barato que no necesitas sale caro. Ahorrar no es comprar en oferta: es no gastar en lo que no hacía falta. # hablante: Kiara
+- Kiara apaga el celular y te guiña un ojo.
+Las necesidades son lo que te hace falta para vivir, estudiar y estar bien. Los deseos son lo demás. Darse gustos está bien... con un plan. # hablante: Kiara
+~ puesto_vitrina = true
+~ puestos += 1
+-> cierre_puesto("vitrina")
+
+
+// ======================================================
+//  LA ALCANCÍA — ahorro y presupuesto
+// ======================================================
+=== ramon ===
+{ puesto_alcancia:
+    Págate a ti primero: aparta el ahorro antes de gastar. # hablante: Don Ramón
+    -> DONE
+}
+Detrás de un mostrador con plátanos, yuca y aguacates, un señor cuenta monedas y las echa en una alcancía con forma de cerdito.
+Buenas. Soy Ramón. Con este puesto crié a tres hijos, y te digo una cosa: no es cuánto ganas, es cuánto cuidas. # hablante: Don Ramón
+Imagínate que te ganas RD$1,000 ayudando el fin de semana en el colmado de tu tío. ¿Qué haces con ellos? # hablante: Don Ramón
++ [Me lo gasto todo este fin de semana. Para eso trabajé.]
+    Disfrutar lo que te ganas está bien. Pero si todo se va, el lunes estás igual que antes... y la meta que tenías sigue lejos. # hablante: Don Ramón
++ [Aparto una parte para ahorrar primero y gasto el resto con calma.]
+    ~ respuestas_mercado_sabias += 1
+    ¡Eso! Se llama "págate a ti primero". Lo que apartas al principio no se te escapa entre los dedos. # hablante: Don Ramón
++ [Lo guardo todo y no me doy ni un gusto.]
+    Ahorrar todo está bien a veces. Pero un plan que no te deja ni un gustito es difícil de cumplir. Mejor uno que puedas sostener. # hablante: Don Ramón
+- Ahora, otra. Se te rompe el cargador del celular y lo necesitas para la escuela. # hablante: Don Ramón
++ [Lo pago con lo que tenía guardado para emergencias.]
+    ~ respuestas_mercado_sabias += 1
+    Para eso es un fondo de emergencias: un ahorrito para lo que no se planea. Luego lo vuelves a llenar poco a poco. # hablante: Don Ramón
++ [Le pido prestado a alguien y ya veré cómo pago.]
+    A veces no queda otra. Pero cada préstamo es un gasto de tu futuro. Por eso conviene tener un ahorrito apartado. # hablante: Don Ramón
++ [Me quedo sin cargador hasta que alguien me regale uno.]
+    Esperar también es una opción, pero lo que necesitas para estudiar es una necesidad, no un lujo. Un fondo de emergencias te saca de apuros. # hablante: Don Ramón
+- Ramón le da una palmadita a su cerdito.
+Una regla sencilla: de lo que te entra, una parte para ahorrar, otra para lo necesario y otra para tus gustos. Anótalo y revísalo cada semana. # hablante: Don Ramón
+~ puesto_alcancia = true
+~ puestos += 1
+-> cierre_puesto("alcancia")
+
+
+// ======================================================
+//  LA ESQUINA DE NANDO — apuestas y préstamos
+//  Prevención: apostar es ilegal para menores. No se enseña a apostar;
+//  se muestra por qué la casa siempre gana y qué hacer si alguien no puede parar.
+// ======================================================
+=== nando ===
+{ puesto_suerte:
+    La suerte fácil sale cara. Lo que se gana trabajando y ahorrando, se queda. # hablante: Nando
+    -> DONE
+}
+En una esquina, donde antes había una banca, un muchacho vende jugos naturales en una carretilla pintada.
+¿Un jugo de chinola? Soy Nando. Aquí mismo había una banca. Y yo me pasaba el día en ella... y en una app de apuestas en el celular. # hablante: Nando
+Llegué a deber más de lo que ganaba en un mes. Ahora vendo jugos y le cuento mi historia a quien quiera oírla. # hablante: Nando
+Tu pana te dice: "Hay una app de apuestas de fútbol. Yo metí RD$200 y gané RD$2,000. Dale, prueba con poquito." # hablante: Nando
++ [«Pásame el link. Con poquito no pierdo nada.»]
+    Así empecé yo. Esas apps te dejan ganar al principio para que sigas. A la larga, la casa siempre gana. Además, apostar es ilegal antes de los 18. # hablante: Nando
++ [«¿Y cuánto ha perdido que no te cuenta?»]
+    ~ respuestas_mercado_sabias += 1
+    ¡Ahí está! Todo el mundo cuenta cuando gana. Nadie cuenta las veces que perdió, que son muchísimas más. # hablante: Nando
++ [«No, gracias. Si quiero dinero, prefiero ganarlo de otra forma.»]
+    ~ respuestas_mercado_sabias += 1
+    Eso. Las apuestas no son una forma de ganar dinero: son una forma de perderlo con emoción. # hablante: Nando
+- Otra situación. Te hace falta dinero y un prestamista del barrio te dice: "Te presto RD$1,000 hoy y me devuelves RD$1,500 en dos semanas." # hablante: Nando
++ [Acepto. Ya veré cómo pago.]
+    Son RD$500 de intereses en solo dos semanas: la mitad de lo que te prestaron. Si no pagas a tiempo, la deuda crece... y esa gente no siempre cobra con buenas maneras. # hablante: Nando
++ [Le pregunto cuánto pagaría en total y busco otra salida.]
+    ~ respuestas_mercado_sabias += 1
+    Siempre pregunta cuánto vas a devolver en total. Y antes de un préstamo, habla con tu familia o busca otra salida. # hablante: Nando
++ [Pido prestado a otra persona para pagarle al primero.]
+    Así se arma una bola de nieve: una deuda para tapar otra. Así fue como yo terminé debiendo tanto. # hablante: Nando
+- Nando te sirve un vaso de jugo.
+Si un día sientes que no puedes parar de apostar, o ves a alguien de tu familia así, no es falta de voluntad: es un problema que tiene ayuda. Cuéntaselo a una persona adulta de confianza o a tu orientador. # hablante: Nando
+~ puesto_suerte = true
+~ puestos += 1
+-> cierre_puesto("suerte")
+
+
+// ======================================================
+//  EL CYBER DE VALE — estafas digitales
+// ======================================================
+=== vale ===
+{ puesto_cyber:
+    Recuerda: si suena demasiado bueno para ser verdad, casi siempre es mentira. Y los códigos no se comparten con nadie. # hablante: Vale
+    -> DONE
+}
+En un local lleno de celulares abiertos y cables, una muchacha con lentes de aumento arregla una pantalla rota.
+¡Ey! Soy Vale. Arreglo celulares... y cada semana me llega alguien llorando porque lo estafaron. Vamos a ver si a ti te pasa. # hablante: Vale
+Te llega este mensaje: "¡Felicidades! Ganaste un iPhone. Solo paga RD$500 de envío en este enlace." # hablante: Vale
++ [Pago. Por RD$500 tengo un iPhone.]
+    Ese iPhone no existe. Te quitan los RD$500 y, si pusiste los datos de una tarjeta, pueden seguir cobrando. # hablante: Vale
++ [No participé en ningún sorteo, así que no gané nada. Bloqueo y borro.]
+    ~ respuestas_mercado_sabias += 1
+    ¡Exacto! Si no participaste, no ganaste. Y nadie que te regala algo te pide dinero primero. # hablante: Vale
++ [Se lo reenvío a mis amigos para que también ganen.]
+    Con buena intención, pero así la estafa llega a más gente. Mejor avísales que es falso. # hablante: Vale
+- Otra. Te llega un SMS con un código de seis números. Al minuto, el número de tu tía te escribe: "Ay, te mandé mi código por error, ¿me lo pasas?" # hablante: Vale
++ [Se lo paso. Es mi tía.]
+    ¡Cuidado! Ese código es para entrar a tu WhatsApp. Si lo das, te roban la cuenta y le piden dinero a todos tus contactos haciéndose pasar por ti. # hablante: Vale
++ [No lo comparto. Llamo a mi tía por otra vía para confirmar.]
+    ~ respuestas_mercado_sabias += 1
+    ¡Muy bien! A lo mejor le robaron la cuenta a tu tía. Los códigos no se comparten con nadie, ni con la familia. # hablante: Vale
++ [Le pregunto qué código es y se lo paso si me explica.]
+    Preguntar está bien, pero cualquier explicación puede ser mentira. Un código que te llega a ti es solo tuyo. # hablante: Vale
+- Una última. Ves un anuncio: "Gana RD$5,000 a la semana desde tu casa. Solo paga RD$1,000 de inscripción e invita a cinco amigos." # hablante: Vale
++ [Me inscribo. Es dinero fácil.]
+    Eso es un esquema de pirámide: solo ganan los primeros, con el dinero de los que entran después. Los demás pierden lo que pagaron. # hablante: Vale
++ [Si para trabajar tengo que pagar e invitar gente, es una trampa.]
+    ~ respuestas_mercado_sabias += 1
+    ¡Así mismo! Un trabajo de verdad te paga a ti, no te cobra para empezar. # hablante: Vale
+- Vale cierra el celular que arreglaba.
+Y si un día te estafan, no te dé vergüenza: los estafadores son expertos en engañar. Cuéntaselo rápido a una persona adulta, cambia tus contraseñas y avisa a tus contactos. # hablante: Vale
+~ puesto_cyber = true
+~ puestos += 1
+-> cierre_puesto("cyber")
+
+
+// Final común de cada puesto
+=== cierre_puesto(id) ===
+{
+- puestos >= 4:
+    ¡Los cuatro puestos! Vamos donde Doña Perla, que nos tenía una prueba. # hablante: companero # evento: puesto-completado:{id}
+- puestos == 3:
+    Tres de cuatro. ¡Ya casi! # hablante: companero # evento: puesto-completado:{id}
+- puestos == 2:
+    ¡La mitad del mercado! Esto se pone bueno. # hablante: companero # evento: puesto-completado:{id}
+- else:
+    Primer puesto. ¡Qué bueno que vinimos! # hablante: companero # evento: puesto-completado:{id}
+}
+-> DONE
+
+
+// ======================================================
+//  EL ECO DE LAS MAREAS — "si no tienes, no vales"
+//  Aparece en el muelle tras tres puestos.
+// ======================================================
+=== eco_mareas ===
+Entre las cajas del muelle, la bruma del mar se enreda y toma forma.
+Si no tienes lo último, no vales nada. Gasta ahora, que el futuro no existe. # hablante: Eco
+Y si no te alcanza, pide prestado o apuesta. Total, todo el mundo lo hace. # hablante: Eco
++ [Tiene razón. Si no lo tengo, la gente me va a mirar menos.]
+    ~ respuesta_eco_mareas = "aparentar"
+    Querer encajar es normal. Pero la gente que vale la pena no te quiere por lo que llevas puesto. # hablante: companero
+    Y aparentar con dinero prestado sale carísimo. # hablante: companero
++ [Lo que yo valgo no se compra en ninguna tienda.]
+    ~ respuesta_eco_mareas = "valor"
+    ¡Eso! Tu valor no está en tus tenis ni en tu celular. # hablante: companero
++ [Prefiero esperar y tener algo que de verdad quiero.]
+    ~ respuesta_eco_mareas = "esperar"
+    Esperar no es perder: es elegir. Y lo que consigues ahorrando se disfruta más. # hablante: companero
+- El Eco repite "gasta, gasta"... pero una ola rompe contra el muelle y se lo lleva.
+~ eco_mareas_resuelto = true
+Este Eco quiere que vivas para aparentar. Ahora ya sabes reconocerlo. # hablante: companero # evento: ocultar:eco
+-> DONE
+
+
+// ======================================================
+//  EL FARO DE LAS MAREAS — al final del espigón
+//  Antes de encenderlo, el joven se pone una meta de ahorro (pantalla aparte),
+//  que va a su Diario de Navegación.
+// ======================================================
+=== faro_mareas ===
+{ faro_mareas_encendido:
+    El faro gira despacio y su luz barre el mar, como si contara las olas. # hablante: companero
+    -> DONE
+}
+{ puestos < 4:
+    El faro está apagado. En la puerta hay cuatro monedas grabadas: un tenis, un cerdito, un dado y un candado. # hablante: companero
+    Doña Perla dijo que primero hay que pasar por los cuatro puestos. Llevamos {puestos}. # hablante: companero
+    -> DONE
+}
+{ not simulacion_hecha:
+    Las cuatro monedas brillan, pero la puerta no abre. Doña Perla tenía una prueba para nosotros. # hablante: companero
+    -> DONE
+}
+{ not eco_mareas_resuelto:
+    Algo se mueve en la bruma del muelle... Mejor resolver eso antes de subir. # hablante: companero
+    -> DONE
+}
+La puerta se abre. Dentro, en la pared, hay una alcancía enorme de cristal, vacía.
+Este faro se enciende con una meta. ¿Para qué te gustaría ahorrar tú? # hablante: companero # evento: meta-ahorro
+-> DONE
+
+// Lo llama el juego cuando el jugador termina su meta de ahorro
+=== faro_mareas_luz ===
+La primera moneda cae en la alcancía de cristal y suena como una campana. La luz sube por la torre y se derrama sobre el mar. # evento: encender-faro
+~ faro_mareas_encendido = true
+¡Subió la marea! Vamos a contárselo a Doña Perla, en su puesto de pescado. # hablante: companero
 -> DONE

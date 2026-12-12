@@ -29,6 +29,9 @@ import { RedApoyo } from './vinculos/RedApoyo'
 import { RetoPulso } from './pulso/RetoPulso'
 import { MiHabito } from './pulso/MiHabito'
 import type { TemaReto } from './pulso/pulso'
+import { CuatroMareas } from './mercado/CuatroMareas'
+import { MetaAhorro } from './mercado/MetaAhorro'
+import type { ResultadoSimulacion } from './mercado/mercado'
 import { cambiarVela } from './game/estado'
 import type { EvaluacionPendiente } from './evaluacion/Cuestionario'
 import './App.css'
@@ -71,16 +74,39 @@ const RESUELTOS: Record<string, string> = {
   'estacion:calma': 'reto_calma',
   'estacion:pantallas': 'reto_pantallas',
   'estacion:sustancias': 'reto_sustancias',
+  // Acto V
+  'llegada-mareas': 'llegada_mareas_vista',
+  perla: 'conoce_a_perla',
+  'perla-despedida': 'insignia_prudencia',
+  'eco-mareas': 'eco_mareas_resuelto',
+  'puesto:vitrina': 'puesto_vitrina',
+  'puesto:alcancia': 'puesto_alcancia',
+  'puesto:suerte': 'puesto_suerte',
+  'puesto:cyber': 'puesto_cyber',
+  simulacion: 'simulacion_hecha',
 }
 
 // Escena de Phaser de cada región
-const ESCENAS: Record<string, string> = { raices: 'PuertoScene', oficios: 'ArchipielagoScene', vinculos: 'CiudadScene', pulso: 'BosqueScene' }
-const ORIGEN_INSIGNIA: Record<string, string> = { raices: 'isla-raices', oficios: 'archipielago-oficios', vinculos: 'ciudad-vinculos', pulso: 'bosque-pulso' }
+const ESCENAS: Record<string, string> = {
+  raices: 'PuertoScene',
+  oficios: 'ArchipielagoScene',
+  vinculos: 'CiudadScene',
+  pulso: 'BosqueScene',
+  mareas: 'MercadoScene',
+}
+const ORIGEN_INSIGNIA: Record<string, string> = {
+  raices: 'isla-raices',
+  oficios: 'archipielago-oficios',
+  vinculos: 'ciudad-vinculos',
+  pulso: 'bosque-pulso',
+  mareas: 'mercado-mareas',
+}
 const RUMBO: Record<string, string> = {
   raices: 'Rumbo a la Isla de las Raíces…',
   oficios: 'Rumbo al Archipiélago de los Oficios…',
   vinculos: 'Rumbo a la Ciudad de los Vínculos…',
   pulso: 'Rumbo al Bosque del Pulso…',
+  mareas: 'Rumbo al Mercado de las Mareas…',
 }
 
 export default function App() {
@@ -210,7 +236,9 @@ function Juego({ session, avatar, partida, actual, guardar, onEditarPersonaje }:
 }) {
   const [faros, setFaros] = useState(partida.faros.length)
   const [mensaje, setMensaje] = useState(
-    partida.region === 'pulso'
+    partida.region === 'mareas'
+      ? 'Recorre el Mercado de las Mareas y visita sus puestos.'
+      : partida.region === 'pulso'
       ? 'Recorre el Bosque del Pulso y recupera la energía de tu compañero.'
       : partida.region === 'vinculos'
       ? 'Recorre la Ciudad de los Vínculos y escucha a su gente.'
@@ -231,6 +259,7 @@ function Juego({ session, avatar, partida, actual, guardar, onEditarPersonaje }:
     n.fijarVariable('faro_oficios_encendido', partida.faros.includes('oficios'))
     n.fijarVariable('faro_vinculos_encendido', partida.faros.includes('vinculos'))
     n.fijarVariable('faro_pulso_encendido', partida.faros.includes('pulso'))
+    n.fijarVariable('faro_mareas_encendido', partida.faros.includes('mareas'))
     return n
   })
   // Lo que ya está resuelto en la isla, para que el juego no lo vuelva a mostrar
@@ -261,6 +290,7 @@ function Juego({ session, avatar, partida, actual, guardar, onEditarPersonaje }:
   // Cuestionario de evaluación del piloto (voluntario)
   const [evaluacion, setEvaluacion] = useState<EvaluacionPendiente | null>(null)
   const [apoyo, setApoyo] = useState<'moderado' | 'alto' | null>(null)
+  const luzTrasApoyo = useRef<string | null>(null) // diálogo que sigue después de la pantalla de apoyo
   const consultaEvaluacion = useRef<Promise<EvaluacionPendiente | null> | null>(null)
   const prologoTrasEvaluacion = useRef(false) // el prólogo espera a que termine el cuestionario inicial
   const ofrecerAlCerrarDialogo = useRef(false) // al terminar el Acto I
@@ -303,6 +333,12 @@ function Juego({ session, avatar, partida, actual, guardar, onEditarPersonaje }:
 
   const cerrarApoyo = useCallback(() => {
     setApoyo(null)
+    if (luzTrasApoyo.current) {
+      const nudo = luzTrasApoyo.current
+      luzTrasApoyo.current = null
+      EventBus.emit('hablar', nudo)
+      return
+    }
     continuarTrasEvaluacion()
   }, [continuarTrasEvaluacion])
 
@@ -334,6 +370,39 @@ function Juego({ session, avatar, partida, actual, guardar, onEditarPersonaje }:
       if (!guardado) return
       narrativa.fijarVariable('habitos_elegidos', true)
       EventBus.emit('hablar', 'faro_pulso_luz')
+    },
+    [narrativa]
+  )
+
+  // Acto V: la simulación de las Cuatro Mareas y la meta de ahorro del faro
+  const [simulacionAbierta, setSimulacionAbierta] = useState(false)
+  const simulacionPendiente = useRef(false)
+  const [metaAbierta, setMetaAbierta] = useState(false)
+  const metaPendiente = useRef(false)
+  const terminarSimulacion = useCallback(
+    (resultado: ResultadoSimulacion | null) => {
+      setSimulacionAbierta(false)
+      EventBus.emit('reanudar')
+      if (!resultado) return // salió sin terminar: puede volver a intentarlo
+      narrativa.fijarVariable('ahorro_simulacion', resultado.ahorro)
+      narrativa.fijarVariable('meta_simulacion_lograda', resultado.lograda)
+      EventBus.emit('hablar', 'cierre_simulacion')
+    },
+    [narrativa]
+  )
+  const terminarMeta = useCallback(
+    (guardado: boolean, nivel: string) => {
+      setMetaAbierta(false)
+      EventBus.emit('reanudar')
+      if (!guardado) return
+      narrativa.fijarVariable('meta_ahorro_hecha', true)
+      if (nivel === 'moderado' || nivel === 'alto') {
+        // Primero la pantalla de apoyo; el faro se enciende al cerrarla
+        luzTrasApoyo.current = 'faro_mareas_luz'
+        setApoyo(nivel)
+        return
+      }
+      EventBus.emit('hablar', 'faro_mareas_luz')
     },
     [narrativa]
   )
@@ -502,6 +571,23 @@ function Juego({ session, avatar, partida, actual, guardar, onEditarPersonaje }:
           setMensaje(n >= 4 ? 'Energía del compañero: 4 / 4. ¡Sube al faro de la roca!' : `Energía del compañero: ${n} / 4`)
         } else if (tipo === 'habitos') {
           habitoPendiente.current = true
+        } else if (tipo === 'mision-perla') {
+          setMensaje('Habla con la señora del collar de perlas, en el puesto de pescado.')
+        } else if (tipo === 'mision-mercado') {
+          setMensaje('Misión: visita los cuatro puestos del mercado (0 / 4).')
+        } else if (tipo === 'puesto-completado') {
+          EventBus.emit('resolver', `puesto:${valor}`)
+          const n = Number(narrativa.leerVariable('puestos') ?? 0)
+          setMensaje(n >= 4 ? 'Puestos visitados: 4 / 4. ¡Vuelve con Doña Perla!' : `Puestos visitados: ${n} / 4`)
+        } else if (tipo === 'simulacion') {
+          simulacionPendiente.current = true
+        } else if (tipo === 'simulacion-completada') {
+          EventBus.emit('resolver', 'simulacion')
+          setMensaje('Sube al faro, al final del espigón, y ponte una meta de ahorro.')
+        } else if (tipo === 'meta-ahorro') {
+          metaPendiente.current = true
+        } else if (tipo === 'fin-acto-5') {
+          setMensaje('Fin del Acto V. Tu meta de ahorro está en el Diario y en la Bitácora.')
         } else if (tipo === 'fin-acto-4') {
           setMensaje('Fin del Acto IV. Mira tu pulso en la Bitácora y traza tu hábito como ruta en el Diario.')
         } else if (tipo === 'fin-acto-3') {
@@ -539,6 +625,16 @@ function Juego({ session, avatar, partida, actual, guardar, onEditarPersonaje }:
       retoPendiente.current = null
       EventBus.emit('pausar')
       setReto(tema)
+    }
+    if (simulacionPendiente.current) {
+      simulacionPendiente.current = false
+      EventBus.emit('pausar')
+      setSimulacionAbierta(true)
+    }
+    if (metaPendiente.current) {
+      metaPendiente.current = false
+      EventBus.emit('pausar')
+      setMetaAbierta(true)
     }
     if (habitoPendiente.current) {
       habitoPendiente.current = false
@@ -593,6 +689,9 @@ function Juego({ session, avatar, partida, actual, guardar, onEditarPersonaje }:
       if (id === 'oficios') {
         narrativa.fijarVariable('faro_oficios_encendido', true)
         setMensaje('¡El Faro de los Oficios brilla! Cuéntaselo a Brisa, en el muelle.')
+      } else if (id === 'mareas') {
+        narrativa.fijarVariable('faro_mareas_encendido', true)
+        setMensaje('¡El Faro de las Mareas brilla! Cuéntaselo a Doña Perla, en su puesto de pescado.')
       } else if (id === 'pulso') {
         narrativa.fijarVariable('faro_pulso_encendido', true)
         setMensaje('¡El Faro del Pulso late! Cuéntaselo a Yaya, en el embarcadero.')
@@ -616,6 +715,10 @@ function Juego({ session, avatar, partida, actual, guardar, onEditarPersonaje }:
       // Primera llegada al archipiélago: la escena de bienvenida empieza sola
       if (region === 'oficios') {
         if (!narrativa.leerVariable('llegada_oficios_vista')) window.setTimeout(() => alHablar('llegada_oficios'), 600)
+        return
+      }
+      if (region === 'mareas') {
+        if (!narrativa.leerVariable('llegada_mareas_vista')) window.setTimeout(() => alHablar('llegada_mareas'), 600)
         return
       }
       if (region === 'pulso') {
@@ -738,6 +841,8 @@ function Juego({ session, avatar, partida, actual, guardar, onEditarPersonaje }:
       {redAbierta && <RedApoyo onTerminar={terminarRed} />}
       {reto && <RetoPulso tema={reto} onTerminar={terminarReto} />}
       {habitoAbierto && <MiHabito onTerminar={terminarHabito} />}
+      {simulacionAbierta && <CuatroMareas onTerminar={terminarSimulacion} />}
+      {metaAbierta && <MetaAhorro onTerminar={terminarMeta} />}
       {evaluacion && <Cuestionario evaluacion={evaluacion} onCerrar={cerrarEvaluacion} />}
       {apoyo && <PantallaApoyo nivel={apoyo} onCerrar={cerrarApoyo} />}
 
