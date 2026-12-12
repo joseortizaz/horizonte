@@ -19,16 +19,27 @@ export function fondoExtendido(escena: Phaser.Scene, clave: string, ancho: numbe
   return contenedor
 }
 
-// La cámara no sale de la ilustración, salvo lo justo para llenar una pantalla más grande que ella
-// (entonces la ilustración queda centrada y se ven las copias en espejo a los lados).
+// La cámara nunca muestra nada fuera de la ilustración: si la pantalla es más ancha
+// (o más alta) que ella, se acerca un poco (zoom) hasta que la ilustración la llene.
+// Devuelve una función para dejar textos fijos en pantalla (el nombre de la región),
+// que se recolocan para que el zoom no los mueva ni los agrande.
 export function limitarCamara(escena: Phaser.Scene, ancho: number, alto: number) {
+  const fijos: { objeto: Phaser.GameObjects.Text; x: number; y: number }[] = []
   const ajustar = () => {
     const camara = escena.cameras.main
-    const extraX = Math.max(0, (camara.width / camara.zoom - ancho) / 2)
-    const extraY = Math.max(0, (camara.height / camara.zoom - alto) / 2)
-    camara.setBounds(-extraX, -extraY, ancho + 2 * extraX, alto + 2 * extraY)
+    const zoom = Math.max(1, camara.width / ancho, camara.height / alto)
+    camara.setZoom(zoom)
+    camara.setBounds(0, 0, ancho, alto)
+    // Los objetos fijos (scrollFactor 0) se escalan desde el centro de la cámara: se compensa
+    const cx = camara.width / 2
+    const cy = camara.height / 2
+    for (const f of fijos) f.objeto.setPosition(cx - (cx - f.x) / zoom, cy - (cy - f.y) / zoom).setScale(1 / zoom)
   }
   ajustar()
   escena.scale.on('resize', ajustar)
   escena.events.once(Phaser.Scenes.Events.SHUTDOWN, () => escena.scale.off('resize', ajustar))
+  return (objeto: Phaser.GameObjects.Text, x: number, y: number) => {
+    fijos.push({ objeto, x, y })
+    ajustar()
+  }
 }

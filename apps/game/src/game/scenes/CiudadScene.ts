@@ -153,7 +153,7 @@ export class CiudadScene extends Phaser.Scene {
     this.eco = null
 
     const camara = this.cameras.main
-    limitarCamara(this, CIUDAD.ancho, CIUDAD.alto)
+    const fijarEnPantalla = limitarCamara(this, CIUDAD.ancho, CIUDAD.alto)
 
     // Fondo de día y, encima, el de noche con las ventanas encendidas (visible al encender el faro)
     fondoExtendido(this, 'ciudad-dia', CIUDAD.ancho, CIUDAD.alto).setDepth(0)
@@ -250,7 +250,7 @@ export class CiudadScene extends Phaser.Scene {
       this.interactuar(this.cercanoActual)
     })
 
-    this.add
+    const titulo = this.add
       .text(24, 20, 'Ciudad de los Vínculos', {
         fontFamily: 'sans-serif',
         fontSize: '28px',
@@ -261,6 +261,7 @@ export class CiudadScene extends Phaser.Scene {
       })
       .setScrollFactor(0)
       .setDepth(PROF_AVISO)
+    fijarEnPantalla(titulo, 24, 20)
 
     // --- Controles ---
     const teclado = this.input.keyboard!

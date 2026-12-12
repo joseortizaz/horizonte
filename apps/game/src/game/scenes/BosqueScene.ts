@@ -136,7 +136,7 @@ export class BosqueScene extends Phaser.Scene {
     this.ruta = []
 
     const camara = this.cameras.main
-    limitarCamara(this, BOSQUE.ancho, BOSQUE.alto)
+    const fijarEnPantalla = limitarCamara(this, BOSQUE.ancho, BOSQUE.alto)
 
     // Fondo apagado y, encima, el encendido (aparece al encender el faro)
     fondoExtendido(this, 'bosque-apagado', BOSQUE.ancho, BOSQUE.alto).setDepth(0)
@@ -236,7 +236,7 @@ export class BosqueScene extends Phaser.Scene {
       this.interactuar(this.cercanoActual)
     })
 
-    this.add
+    const titulo = this.add
       .text(24, 20, 'Bosque del Pulso', {
         fontFamily: 'sans-serif',
         fontSize: '28px',
@@ -247,6 +247,7 @@ export class BosqueScene extends Phaser.Scene {
       })
       .setScrollFactor(0)
       .setDepth(PROF_AVISO)
+    fijarEnPantalla(titulo, 24, 20)
 
     // --- Controles ---
     const teclado = this.input.keyboard!
