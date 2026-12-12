@@ -36,6 +36,8 @@ const ETAPAS = [
   'Acto II completado',
   'En la Ciudad',
   'Acto III completado',
+  'En el Bosque',
+  'Acto IV completado',
 ]
 
 function haceCuanto(fecha: string | null) {

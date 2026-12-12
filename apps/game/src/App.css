@@ -1171,6 +1171,8 @@ body:has(.panel) {
 .etapa-5 { background: #1b4f72; }
 .etapa-6 { background: #af601a; }
 .etapa-7 { background: #6e2c00; }
+.etapa-8 { background: #1e8449; }
+.etapa-9 { background: #0b5345; }
 
 .panel-tabla-contenedor {
   overflow-x: auto;
@@ -2334,6 +2336,139 @@ body:has(.panel) {
 }
 .mi-red {
   margin-top: 16px;
+}
+
+/* Bosque del Pulso */
+.rutina-tarjetas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+  width: 100%;
+  margin: 8px 0 16px;
+}
+.rutina-tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+  padding: 12px;
+  border: 2px solid #d5c4a1;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #1c2833;
+  cursor: pointer;
+  font: inherit;
+}
+.rutina-tarjeta.marcada {
+  border-color: #2874a6;
+  background: #eaf2f8;
+}
+.rutina-tarjeta.acierto {
+  border-color: #1e8449;
+}
+.rutina-tarjeta.fallo {
+  border-color: #c0392b;
+}
+.rutina-tarjeta span {
+  font-size: 0.9rem;
+  color: #5d6d7e;
+}
+.respiracion {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.respiracion-zona {
+  position: relative;
+  width: 240px;
+  height: 240px;
+  display: grid;
+  place-items: center;
+}
+.respiracion-circulo {
+  position: absolute;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #aed6f1, #5dade2);
+  transition-property: transform;
+  transition-timing-function: ease-in-out;
+}
+.respiracion-circulo.inhala {
+  transform: scale(1);
+}
+.respiracion-circulo.exhala {
+  transform: scale(0.45);
+}
+.respiracion-texto {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #1b4f72;
+}
+.respiracion-texto span {
+  font-size: 2rem;
+  font-weight: bold;
+}
+.notificacion {
+  max-width: 420px;
+  margin: 8px auto 14px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: #1c2833;
+  color: #ffffff;
+  text-align: left;
+}
+.notificacion p {
+  margin: 4px 0 0;
+}
+.notificacion-hora {
+  font-size: 0.8rem;
+  opacity: 0.7;
+}
+.notificacion-opciones {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 520px;
+  margin: 0 auto 12px;
+}
+.notificacion-opciones .opcion.acierto {
+  border-color: #1e8449;
+  background: #e9f7ef;
+}
+.notificacion-opciones .opcion.fallo {
+  border-color: #c0392b;
+  background: #fdedec;
+}
+.notificacion-opciones .opcion.apagada {
+  opacity: 0.55;
+}
+.habito-tema h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0 8px;
+}
+.habito-sugerido {
+  font-size: 0.75rem;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e67e22;
+  color: #ffffff;
+}
+.habito-opciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mi-pulso {
+  margin-top: 16px;
+}
+.mi-pulso-habitos {
+  line-height: 1.7;
 }
 .mi-red-lista dt {
   font-weight: bold;

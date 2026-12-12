@@ -3,11 +3,25 @@ import * as Phaser from 'phaser'
 import { PuertoScene } from './scenes/PuertoScene'
 import { ArchipielagoScene } from './scenes/ArchipielagoScene'
 import { CiudadScene } from './scenes/CiudadScene'
+import { BosqueScene } from './scenes/BosqueScene'
 import { COLOR_MAR, VISTA } from './arte/isla'
 import { cargarElemento, generarAvatarIlustrado } from '../avatar/ilustrado'
 import type { AvatarIlustrado } from '../avatar/ilustrado'
 import type { Avatar } from '../avatar/tipos'
 import type { Partida } from '../partida/tipos'
+
+// Escenas de cada región (la primera de la lista es la que arranca)
+const ESCENA_DE_REGION: Record<string, Phaser.Types.Scenes.SceneType> = {
+  raices: PuertoScene,
+  oficios: ArchipielagoScene,
+  vinculos: CiudadScene,
+  pulso: BosqueScene,
+}
+
+function escenasEmpezandoPor(region: string) {
+  const primera = ESCENA_DE_REGION[region] ?? PuertoScene
+  return [primera, ...Object.values(ESCENA_DE_REGION).filter((escena) => escena !== primera)]
+}
 
 export function PhaserGame({ avatar, partida, resueltos }: {
   avatar: Avatar
@@ -58,12 +72,8 @@ export function PhaserGame({ avatar, partida, resueltos }: {
         },
       },
       // La primera escena de la lista es la que arranca: la de la región guardada
-      scene:
-        partida.region === 'vinculos'
-          ? [CiudadScene, PuertoScene, ArchipielagoScene]
-          : partida.region === 'oficios'
-            ? [ArchipielagoScene, PuertoScene, CiudadScene]
-            : [PuertoScene, ArchipielagoScene, CiudadScene],
+      // La primera escena es la de la región guardada; las demás esperan un viaje
+      scene: escenasEmpezandoPor(partida.region),
     })
     }
     iniciar()

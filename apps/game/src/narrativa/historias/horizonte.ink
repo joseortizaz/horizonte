@@ -62,10 +62,26 @@ VAR respuesta_eco_vinculos = ""  // callar | valentia | elegir
 VAR red_apoyo_hecha = false
 VAR insignia_empatia = false
 
+// --- Acto IV: Bosque del Pulso ---
+VAR llegada_pulso_vista = false
+VAR conoce_a_yaya = false
+VAR estaciones = 0
+VAR reto_sueno = false
+VAR reto_calma = false
+VAR reto_pantallas = false
+VAR reto_sustancias = false
+VAR ultima_facilidad = 0        // 1 me cuesta · 2 a veces · 3 casi siempre (lo dice el joven tras cada reto)
+VAR respuestas_pulso_saludables = 0
+VAR eco_pulso_resuelto = false
+VAR respuesta_eco_pulso = ""    // aguantar | descansar | respeto
+VAR habitos_elegidos = false
+VAR insignia_autocuidado = false
+
 // --- Variables que el juego actualiza desde fuera ---
 VAR faro_encendido = false
 VAR faro_oficios_encendido = false
 VAR faro_vinculos_encendido = false
+VAR faro_pulso_encendido = false
 VAR ultimo_disfrute = 0   // 1 a 4: cuánto disfrutó el último minijuego
 
 -> DONE
@@ -419,6 +435,8 @@ Tu brújula... ¡mira! La aguja empezó a moverse. # hablante: companero
     Sueltas la cuerda. El viento empuja la vela. # evento: viajar:oficios
 + { faro_oficios_encendido } [Zarpar a la Ciudad de los Vínculos.]
     Sueltas la cuerda y pones rumbo a las luces de la costa. # evento: viajar:vinculos
++ { faro_vinculos_encendido } [Zarpar al Bosque del Pulso.]
+    Sueltas la cuerda y remontas el río hacia los árboles altos. # evento: viajar:pulso
 + [Todavía no.]
     Aquí estaré cuando quieras. # hablante: companero
 - -> DONE
@@ -433,6 +451,8 @@ Tu brújula... ¡mira! La aguja empezó a moverse. # hablante: companero
     Pones rumbo al sur. # evento: viajar:raices
 + { faro_oficios_encendido } [Ir a la Ciudad de los Vínculos.]
     Pones rumbo a la costa. Las luces de la ciudad se hacen más grandes. # evento: viajar:vinculos
++ { faro_vinculos_encendido } [Ir al Bosque del Pulso.]
+    Pones rumbo al río que se pierde entre los árboles. # evento: viajar:pulso
 + [Seguir explorando el archipiélago.]
 - -> DONE
 
@@ -442,7 +462,20 @@ La barca espera amarrada al muelle del malecón. # hablante: companero
     Pones rumbo a la isla. # evento: viajar:raices
 + [Ir al Archipiélago de los Oficios.]
     Pones rumbo a las islitas. # evento: viajar:oficios
++ { faro_vinculos_encendido } [Ir al Bosque del Pulso.]
+    Remontas el río hacia los árboles altos. # evento: viajar:pulso
 + [Seguir en la ciudad.]
+- -> DONE
+
+=== muelle_pulso ===
+La barca espera amarrada al embarcadero del río. # hablante: companero
++ [Volver a la Isla de las Raíces.]
+    Pones rumbo a la isla. # evento: viajar:raices
++ [Ir al Archipiélago de los Oficios.]
+    Pones rumbo a las islitas. # evento: viajar:oficios
++ [Ir a la Ciudad de los Vínculos.]
+    Pones rumbo a la costa. # evento: viajar:vinculos
++ [Seguir en el bosque.]
 - -> DONE
 
 
@@ -883,7 +916,7 @@ Dani duda un segundo y le choca la mano. "Y después, partido. Tú pagas el agua
     ~ escuche_yuli = true
     Yuli está sentada en la acera, frente a su casa, con los ojos rojos.
     Mi mamá me quitó el celular por una semana. Llegué una hora tarde, sí. Pero estaba en casa de una amiga, no en la calle. # hablante: Yuli
-    Todas las tardes cuido a mi hermanito Nico mientras ella trabaja. Le hago la tarea, le doy de comer... # hablante: Yuli
+    Todas las tardes cuido a mi hermanito Nico mientras ella trabaja. Le ayudo a hacer la tarea, le doy de comer... # hablante: Yuli
     Y la única vez que salgo, me castiga. Es como si nada de lo que hago contara. # hablante: Yuli
 - else:
     No pienso entrar. Total, ella no me va a escuchar. # hablante: Yuli
@@ -1115,4 +1148,261 @@ No hace falta escribir nombres: basta con decir quién es para ti. # hablante: c
 Cada círculo de la pared se ilumina, uno tras otro. La luz sube por la torre y se derrama sobre la ciudad. # evento: encender-faro
 ~ faro_vinculos_encendido = true
 ¡Mira! Se encendieron todas las ventanas. Vamos a contárselo a Celeste, en la plaza. # hablante: companero
+-> DONE
+
+
+// ######################################################
+//  ACTO IV — BOSQUE DEL PULSO (borrador 1)
+//  Salud, hábitos y bienestar.
+//  El compañero llega sin energía. En cuatro estaciones del bosque hay
+//  un guardián y un reto corto; cada estación le devuelve un poco de energía.
+//  Sueño (rutina de la noche) · Calma (respiración guiada) ·
+//  Pantallas (notificaciones) · Sustancias (dilema conversado, prevención).
+//  Al final, en el faro, el joven elige un hábito pequeño para su Diario.
+//  Nada de peso, dietas ni calorías: el bosque habla de descanso, calma,
+//  pantallas y presión del grupo.
+// ######################################################
+
+// ======================================================
+//  LLEGADA Y YAYA — la guardabosques
+// ======================================================
+=== llegada_pulso ===
+~ llegada_pulso_vista = true
+La barca entra en un río ancho, bajo árboles tan altos que tapan el sol. Huele a tierra mojada.
+Uf... no sé qué me pasa. Me siento sin pilas, como un celular al uno por ciento. # hablante: companero
+Junto al embarcadero, una mujer con sombrero de ala ancha te hace señas con un silbato. # evento: mision-yaya
+-> DONE
+
+=== yaya ===
+{ conoce_a_yaya:
+    -> yaya_reencuentro
+}
+~ conoce_a_yaya = true
+¡Bienvenida la gente nueva! Soy Yaya, guardabosques. Cuido este bosque desde que era una chiquita. # hablante: Yaya
+Este es el Bosque del Pulso. Late como un corazón: cuando quienes lo visitan están cansados o estresados, el bosque se apaga un poco. # hablante: Yaya
+Y veo que tu compañero viene apagado también. # hablante: Yaya
+Es verdad... nadie puede andar a mil todo el tiempo. # hablante: companero
+En el bosque hay cuatro estaciones: el Claro del Descanso, la Cascada de la Calma, el Sendero de las Pantallas y la Fogata. En cada una, alguien te espera con un reto. # hablante: Yaya
+No son exámenes. Son pistas para cuidarte. Cuando pases por las cuatro, sube al faro de la roca. # hablante: Yaya # evento: mision-pulso
+-> DONE
+
+= yaya_reencuentro
+{
+- faro_pulso_encendido && not insignia_autocuidado:
+    -> yaya_despedida
+- faro_pulso_encendido:
+    El bosque late fuerte otra vez. Vuelve cuando necesites respirar un rato. # hablante: Yaya
+- estaciones >= 4:
+    ¡Las cuatro estaciones! Sube al faro de la roca: allí elegirás tu propio hábito. # hablante: Yaya
+- estaciones > 0:
+    Llevas {estaciones} de cuatro estaciones. Tu compañero ya tiene mejor cara. # hablante: Yaya
+- else:
+    Empieza por donde quieras. Los senderos están marcados con piedras de colores. # hablante: Yaya
+}
+-> DONE
+
+= yaya_despedida
+¡Escucha! El bosque vuelve a latir con fuerza. # hablante: Yaya
+Descansaste, respiraste, pusiste límites a las pantallas y aprendiste a decir que no. Eso tiene un nombre. # hablante: Yaya
+~ insignia_autocuidado = true
+Autocuidado: tratarte con el mismo cariño con el que tratarías a alguien que quieres. # hablante: Yaya # evento: insignia:autocuidado
+El hábito que elegiste quedó en tu Bitácora. Un consejo de guardabosques: empieza pequeño. Un árbol no crece en un día, pero crece todos los días. # hablante: Yaya
+Puedes anotarlo como una ruta en tu Diario de Navegación. # hablante: Yaya # evento: fin-acto-4
+-> DONE
+
+
+// ======================================================
+//  CLARO DEL DESCANSO — sueño
+// ======================================================
+=== lucio ===
+{ reto_sueno:
+    Esta noche dormiré como un tronco. Ojalá tú también. # hablante: Don Lucio
+    -> DONE
+}
+Un señor mayor se mece en una hamaca entre dos árboles. Bosteza sin pena.
+Buenas, buenas. Soy Lucio, el guardián del Claro del Descanso. # hablante: Don Lucio
+¿Sabías que a tu edad el cuerpo necesita entre ocho y diez horas de sueño? Mientras duermes, el cerebro ordena lo que aprendiste en el día. # hablante: Don Lucio
+Pero muchos muchachos se acuestan tardísimo, con el celular en la cara, y luego no hay quien los levante. # hablante: Don Lucio
+Te propongo un reto: arma una buena rutina para la noche. ¿Te animas? # hablante: Don Lucio # evento: reto:sueno
+-> DONE
+
+=== cierre_sueno ===
+~ reto_sueno = true
+~ estaciones += 1
+{ ultima_facilidad <= 1:
+    Si te cuesta dormir bien, le pasa a mucha gente. Empieza por un solo cambio, el más fácil para ti. # hablante: Don Lucio
+- else:
+    ¡Vas bien! Cuidar el sueño es cuidar todo lo demás. # hablante: Don Lucio
+}
+Dormir bien ayuda a concentrarte, a tener paciencia y hasta a estar de mejor humor. # hablante: Don Lucio
+-> cierre_estacion("sueno")
+
+
+// ======================================================
+//  CASCADA DE LA CALMA — emociones y estrés
+// ======================================================
+=== marisol ===
+{ reto_calma:
+    Cuando lo necesites, respira como lo hicimos: inhala en cuatro, suelta en seis. # hablante: Marisol
+    -> DONE
+}
+Junto a la cascada, una muchacha con los ojos cerrados respira despacio. Abre uno y sonríe.
+Hola. Soy Marisol, la guardiana de la Cascada de la Calma. # hablante: Marisol
+El estrés no es malo en sí: es la forma en que el cuerpo se prepara para un reto. El problema es cuando no se apaga nunca. # hablante: Marisol
+Con el estrés, la respiración se vuelve corta y rápida. Y si la haces lenta a propósito, el cuerpo entiende que puede calmarse. # hablante: Marisol
+¿Probamos juntos una respiración? Inhalas en cuatro tiempos y sueltas el aire en seis. # hablante: Marisol # evento: reto:calma
+-> DONE
+
+=== cierre_calma ===
+~ reto_calma = true
+~ estaciones += 1
+{ ultima_facilidad <= 1:
+    Calmarse cuesta, sobre todo cuando pasan muchas cosas. Por eso se practica, como un deporte. # hablante: Marisol
+- else:
+    ¡Qué bien que ya tengas formas de calmarte! # hablante: Marisol
+}
+Puedes usar esta respiración antes de un examen, después de una discusión o cuando no puedas dormir. # hablante: Marisol
+Y si alguna vez el estrés o la tristeza no se van, no lo cargues sin ayuda: cuéntaselo a alguien de tu red de apoyo. # hablante: Marisol
+-> cierre_estacion("calma")
+
+
+// ======================================================
+//  SENDERO DE LAS PANTALLAS — pantallas y redes
+// ======================================================
+=== joel ===
+{ reto_pantallas:
+    Ahora reviso el celular cuando yo quiero, no cuando él me llama. # hablante: Joel
+    -> DONE
+}
+En medio del sendero, un muchacho con audífonos camina mirando el celular... y casi choca con un árbol.
+¡Ay! Disculpa. Soy Joel. Antes era el youtuber más famoso del bosque. Ahora soy el guardián del Sendero de las Pantallas. # hablante: Joel
+Llegué a pasar diez horas al día con el celular. Dormía mal, estaba de mal humor y no sabía por qué. # hablante: Joel
+Las redes no son malas. Pero están diseñadas para que no las sueltes. Hay que aprender a manejarlas, no que ellas te manejen a ti. # hablante: Joel
+A ver qué harías con estas notificaciones. # hablante: Joel # evento: reto:pantallas
+-> DONE
+
+=== cierre_pantallas ===
+~ reto_pantallas = true
+~ estaciones += 1
+{ ultima_facilidad <= 1:
+    A mí también me costaba un montón. Lo que me ayudó fue silenciar notificaciones, una por una. # hablante: Joel
+- else:
+    ¡Manejas mejor el celular que yo a tu edad! # hablante: Joel
+}
+Silenciar, poner límites de tiempo, dejar el celular lejos al dormir... Pequeños cambios, gran diferencia. # hablante: Joel
+-> cierre_estacion("pantallas")
+
+
+// ======================================================
+//  LA FOGATA — vapeo, alcohol y presión del grupo
+//  Prevención: no se dan detalles de consumo. Se practica decir que no
+//  y qué hacer si alguien se siente mal.
+// ======================================================
+=== rafa ===
+{ reto_sustancias:
+    La próxima vez que me ofrezcan, ya tengo mi frase lista. ¿Y tú? # hablante: Rafa
+    -> DONE
+}
+Alrededor de una fogata, un muchacho con una guitarra toca algo suave. Deja de tocar cuando te acercas.
+Siéntate. Soy Rafa, el guardián de la Fogata. Aquí hablamos de lo que pasa en las fiestas... y de lo que nadie cuenta. # hablante: Rafa
+Imagínate esto: estás en un cumpleaños. Alguien saca un vape de sabor a mango y te lo pasa. "Pruébalo, es solo vapor, no hace nada." # hablante: Rafa
++ [«Bueno, si es solo vapor...»]
+    Ese es el truco: muchos vapes tienen nicotina, que engancha rápido, sobre todo a tu edad. Que huela a mango no lo hace inofensivo. # hablante: Rafa
++ [«No, gracias. No me llama.»]
+    ~ respuestas_pulso_saludables += 1
+    Así de simple. No hace falta dar explicaciones largas: un "no, gracias" firme es suficiente. # hablante: Rafa
++ [«¿Estás loco? Eso es de drogadictos.»]
+    Decir que no está bien, pero insultar a quien te ofrece suele armar un pleito. Se puede decir que no sin atacar. # hablante: Rafa
+- Sigamos. Más tarde, unos amigos sacan una botella de ron. "Dale, un trago nada más, no seas aguafiestas." # hablante: Rafa
++ [«Paso. Mejor pongo la música.»]
+    ~ respuestas_pulso_saludables += 1
+    ¡Eso! Cambiar de tema o proponer otra cosa es una de las mejores salidas. # hablante: Rafa
++ [«Bueno, uno para que me dejen tranquilo.»]
+    Mucha gente empieza así: no porque quiera, sino para que dejen de insistir. Tienes derecho a decir que no las veces que haga falta. # hablante: Rafa
++ [Irme sin decir nada.]
+    ~ respuestas_pulso_saludables += 1
+    Irte también es una opción válida. Si un lugar no te hace sentir bien, puedes salir de ahí. Avísale a alguien de confianza para que sepa dónde estás. # hablante: Rafa
+- Una cosa más. Tu amigo Beto tomó de más. Está mareado, vomita y casi no responde. ¿Qué haces? # hablante: Rafa
++ [Dejarlo dormir solo para que se le pase.]
+    Eso puede ser peligroso. Nunca dejes solo a alguien que casi no responde. # hablante: Rafa
+    Lo correcto es avisar de inmediato a una persona adulta y, si no responde o le cuesta respirar, llamar al 911. Mientras tanto, acuéstalo de lado. # hablante: Rafa
++ [Avisar a una persona adulta de inmediato y, si casi no responde, llamar al 911. Acostarlo de lado y no dejarlo solo.]
+    ~ respuestas_pulso_saludables += 1
+    Exacto. Pedir ayuda no es "chivatear": puede salvarle la vida. # hablante: Rafa
++ [Darle café para que se despierte.]
+    Es un mito: el café no le quita el alcohol al cuerpo. # hablante: Rafa
+    Lo correcto es avisar de inmediato a una persona adulta y, si no responde o le cuesta respirar, llamar al 911. Mientras tanto, acuéstalo de lado. # hablante: Rafa
+- Rafa vuelve a tomar la guitarra.
+Nadie tiene que probar nada para pertenecer. Los amigos de verdad respetan tu "no". # hablante: Rafa
+~ reto_sustancias = true
+~ estaciones += 1
+-> cierre_estacion("sustancias")
+
+
+// Final común de cada estación: el compañero recupera energía
+=== cierre_estacion(id) ===
+{
+- estaciones >= 4:
+    ¡Tengo la batería llena! Gracias por cuidarme... y por cuidarte. El faro de la roca nos espera. # hablante: companero # evento: estacion-completada:{id}
+- estaciones == 3:
+    Ya casi estoy al cien. ¡Queda una estación! # hablante: companero # evento: estacion-completada:{id}
+- estaciones == 2:
+    ¡Mitad de la batería! Me siento mucho mejor. # hablante: companero # evento: estacion-completada:{id}
+- else:
+    ¡Uy, siento un poco más de energía! Sigamos. # hablante: companero # evento: estacion-completada:{id}
+}
+-> DONE
+
+
+// ======================================================
+//  EL ECO DEL PULSO — "aguántate, no te quejes"
+//  Aparece en el centro del bosque tras tres estaciones.
+// ======================================================
+=== eco_pulso ===
+Entre los árboles, la niebla se enreda en las ramas y toma forma.
+Descansar es de flojos. Si te sientes mal, aguántate y no se lo digas a nadie. # hablante: Eco
+Además, todo el mundo vapea y toma. Si no lo haces, te vas a quedar sin amigos. # hablante: Eco
++ [Tiene razón. Mejor aguanto y sigo como todos.]
+    ~ respuesta_eco_pulso = "aguantar"
+    Aguantar y callar parece fuerte, pero el cuerpo y la mente pasan factura. # hablante: companero
+    Descansar y pedir ayuda no te hace débil: te permite seguir. # hablante: companero
++ [Descansar también es parte de rendir.]
+    ~ respuesta_eco_pulso = "descansar"
+    ¡Claro! Hasta los atletas tienen días de descanso. Sin descanso no hay energía. # hablante: companero
++ [No todo el mundo lo hace. Y quien me quiere, me respeta igual.]
+    ~ respuesta_eco_pulso = "respeto"
+    Eso es. "Todo el mundo lo hace" casi nunca es verdad. # hablante: companero
+- El Eco repite "aguántate, aguántate"... pero el canto de los pájaros lo tapa hasta que se apaga.
+~ eco_pulso_resuelto = true
+Este Eco quiere que te descuides. Ahora ya sabes reconocerlo. # hablante: companero # evento: ocultar:eco
+-> DONE
+
+
+// ======================================================
+//  EL FARO DEL PULSO — sobre la roca del bosque
+//  Antes de encenderlo, el joven elige un hábito pequeño (pantalla aparte).
+// ======================================================
+=== faro_pulso ===
+{ faro_pulso_encendido:
+    El faro late despacio, como un corazón tranquilo. # hablante: companero
+    -> DONE
+}
+{ estaciones < 4:
+    El faro está apagado. En la puerta hay cuatro piedras: una luna, una gota, un celular y una llama. # hablante: companero
+    Yaya dijo que primero hay que pasar por las cuatro estaciones. Llevamos {estaciones}. # hablante: companero
+    -> DONE
+}
+{ not eco_pulso_resuelto:
+    Algo se mueve en la niebla, entre los árboles... Mejor resolver eso antes de subir. # hablante: companero
+    -> DONE
+}
+Las cuatro piedras de la puerta brillan. Dentro hay una pared llena de semillas, cada una con una palabra escrita.
+Este faro se enciende con una promesa pequeña. Elige un hábito que quieras sembrar, solo uno o dos. # hablante: companero # evento: habitos
+-> DONE
+
+// Lo llama el juego cuando el jugador termina de elegir su hábito
+=== faro_pulso_luz ===
+La semilla que elegiste se ilumina. La luz sube por la torre y late sobre el bosque. # evento: encender-faro
+~ faro_pulso_encendido = true
+¡El bosque está latiendo otra vez! Vamos a contárselo a Yaya, en el embarcadero. # hablante: companero
 -> DONE

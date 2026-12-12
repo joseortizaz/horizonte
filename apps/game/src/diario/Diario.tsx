@@ -7,6 +7,7 @@ import { AVANCES, nombreArea } from './tipos'
 import type { Area, Meta } from './tipos'
 import { TIPOS, cargarTalleres, principales } from '../oficios/mapa'
 import { cargarRed, nombreRol } from '../vinculos/red'
+import { HABITOS, cargarPulso } from '../pulso/pulso'
 
 interface Props {
   desbloqueado: boolean
@@ -194,6 +195,31 @@ function Recordatorios() {
   )
 }
 
+// Después del Bosque del Pulso: Yaya sugiere practicar el hábito elegido
+function SugerenciaPulso({ metas, onTrazar }: { metas: Meta[]; onTrazar: (inicial: { area: Area; deseo: string }) => void }) {
+  const [habito, setHabito] = useState<string | null>(null)
+  const tieneRutaSalud = metas.some((m) => m.estado === 'activa' && m.area === 'salud')
+
+  useEffect(() => {
+    if (tieneRutaSalud) return
+    void cargarPulso().then((p) => {
+      const id = p?.habitos[0]
+      setHabito(HABITOS.find((h) => h.id === id)?.texto ?? null)
+    })
+  }, [tieneRutaSalud])
+
+  if (tieneRutaSalud || !habito) return null
+  return (
+    <section className="diario-sugerencia">
+      <strong>Una ruta que te sugiere Yaya</strong>
+      <p>Un árbol no crece en un día, pero crece todos los días. ¿Convertimos tu hábito en una ruta?</p>
+      <button className="creador-guardar" onClick={() => onTrazar({ area: 'salud', deseo: habito })}>
+        Trazar esta ruta
+      </button>
+    </section>
+  )
+}
+
 // Después de la Ciudad de los Vínculos: Celeste sugiere cuidar la red de apoyo
 function SugerenciaVinculos({ metas, onTrazar }: { metas: Meta[]; onTrazar: (inicial: { area: Area; deseo: string }) => void }) {
   const [persona, setPersona] = useState<string | null>(null)
@@ -336,6 +362,15 @@ export function Diario({ desbloqueado, onCerrar, onInsignia, onCambio }: Props) 
               seguridad está en riesgo, una persona adulta del equipo lo leerá para poder ayudarte.
             </p>
 
+            {activas.length < 3 && (
+              <SugerenciaPulso
+                metas={datos.metas}
+                onTrazar={(inicial) => {
+                  setInicialRuta(inicial)
+                  setTrazando(true)
+                }}
+              />
+            )}
             {activas.length < 3 && (
               <SugerenciaVinculos
                 metas={datos.metas}
