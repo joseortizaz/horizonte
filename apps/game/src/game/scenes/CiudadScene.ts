@@ -3,8 +3,6 @@ import { EventBus } from '../EventBus'
 import { avatarSvg, svgADataUri } from '../../avatar/dibujo'
 import { IMAGENES } from '../../avatar/ilustrado'
 import type { AvatarIlustrado } from '../../avatar/ilustrado'
-import { COLOR_MAR } from '../arte/isla'
-import { faroPequenoSvg, personaSvg } from '../arte/barca'
 import { BARCA, vestirBarca } from '../arte/barcaIlustrada'
 import { velaActual } from '../estado'
 import type { Avatar } from '../../avatar/tipos'
@@ -14,10 +12,12 @@ import type { Partida, Posicion } from '../../partida/tipos'
 //  Acto III — Ciudad de los Vínculos
 //  El jugador camina por la ciudad: plaza (Celeste), faro en la colina,
 //  y tres barrios con un conflicto cada uno (dos personas por conflicto).
-//  Dibujos provisionales: se reemplazarán por la ilustración de la ciudad.
+//  Fondo ilustrado de día (faro apagado) y de noche con las ventanas encendidas.
 // ======================================================
 
-export const CIUDAD = { ancho: 2190, alto: 1222 }
+export const CIUDAD = { ancho: 2190, alto: 1232 }
+const FONDO_DIA = '/fondos/ciudad-dia.jpg'
+const FONDO_NOCHE = '/fondos/ciudad-noche.jpg'
 export const MUNDO_CIUDAD = 20 // marca de las posiciones guardadas en esta región
 
 const VELOCIDAD = 320
@@ -28,45 +28,58 @@ const ALTO_PERSONA = 140
 const ALTO_ECO = 170
 const ALTO_COMPANERO = { gota: 70, chispa: 85, pluma: 75, coral: 52 } as const
 const ES_TACTIL = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
-const ORILLA = 1050 // más abajo de esta línea está el mar
+const ORILLA = 1140 // el extremo del muelle; más abajo, todo es mar
 
 // Lo que está más abajo en pantalla se dibuja delante
 const profundidad = (y: number) => 10 + y / 10
 const PROF_ETIQUETA = 300
 const PROF_AVISO = 320
 
-// Lugares de la ciudad (coordenadas del mundo de 2190 × 1222)
+// Lugares de la ciudad (coordenadas del mundo de 2190 × 1232, sobre la ilustración)
 const LUGARES = {
-  inicio: { x: 1095, y: 940 }, // en el muelle, al llegar
+  inicio: { x: 1095, y: 950 }, // en el malecón, junto al muelle
   plaza: { x: 1095, y: 610 },
-  faro: { x: 1095, y: 175 },
-  puertaFaro: { x: 1095, y: 320 },
-  muelle: { x: 1095, y: 1010 },
-  eco: { x: 1095, y: 455 },
+  faro: { x: 870, y: 170 },
+  puertaFaro: { x: 1030, y: 390 }, // al pie de la escalera de la colina
+  muelle: { x: 1095, y: 1040 },
+  eco: { x: 1095, y: 470 },
 }
 
 // Las personas de la ciudad. `conflicto` agrupa a las dos partes de cada uno.
 const PERSONAS = [
-  { id: 'celeste', nombre: 'Celeste', x: 1215, y: 700, ropa: '#2471a3', piel: '#a0522d', pelo: '#1c1c1c', conflicto: null },
-  { id: 'dani', nombre: 'Dani', x: 690, y: 470, ropa: '#e67e22', piel: '#d9a066', pelo: '#2c1a0e', conflicto: 'amistad' },
-  { id: 'leo', nombre: 'Leo', x: 400, y: 735, ropa: '#27ae60', piel: '#8d5524', pelo: '#111111', conflicto: 'amistad' },
-  { id: 'yuli', nombre: 'Yuli', x: 1640, y: 440, ropa: '#c0392b', piel: '#c68a5e', pelo: '#3b2414', conflicto: 'familia' },
-  { id: 'rosa', nombre: 'Rosa', x: 1905, y: 430, ropa: '#7d3c98', piel: '#a0522d', pelo: '#5d5d5d', conflicto: 'familia' },
-  { id: 'sami', nombre: 'Sami', x: 1480, y: 990, ropa: '#f1c40f', piel: '#e0ac69', pelo: '#4a2c17', conflicto: 'pareja' },
-  { id: 'andy', nombre: 'Andy', x: 1860, y: 985, ropa: '#34495e', piel: '#c68a5e', pelo: '#111111', conflicto: 'pareja' },
+  { id: 'celeste', nombre: 'Celeste', x: 1185, y: 720, conflicto: null },
+  { id: 'dani', nombre: 'Dani', x: 470, y: 830, conflicto: 'amistad' },
+  { id: 'leo', nombre: 'Leo', x: 620, y: 735, conflicto: 'amistad' },
+  { id: 'yuli', nombre: 'Yuli', x: 1580, y: 845, conflicto: 'familia' },
+  { id: 'rosa', nombre: 'Rosa', x: 1770, y: 835, conflicto: 'familia' },
+  { id: 'sami', nombre: 'Sami', x: 1300, y: 940, conflicto: 'pareja' },
+  { id: 'andy', nombre: 'Andy', x: 1960, y: 930, conflicto: 'pareja' },
 ] as const
 
-// Edificios y obstáculos (no se puede caminar a través de ellos)
+// Tierra firme (fuera de este contorno está el mar)
+const TIERRA = new Phaser.Geom.Polygon([
+  0, 430, 100, 300, 300, 240, 470, 180, 540, 90, 650, 20, 1450, 20, 1520, 120, 1700, 170, 2190, 200,
+  2190, 950, 2050, 985, 1900, 1010, 1180, 1010, 1180, 1140, 1010, 1140, 1010, 1010, 500, 1000, 300, 1010, 0, 900,
+])
+
+// Edificios, rocas y la fuente (no se puede caminar a través de ellos)
 const OBSTACULOS = [
-  new Phaser.Geom.Rectangle(160, 150, 380, 180), // escuela
-  new Phaser.Geom.Rectangle(1560, 170, 160, 190), // casas
-  new Phaser.Geom.Rectangle(1745, 160, 160, 200),
-  new Phaser.Geom.Rectangle(1930, 175, 160, 185),
-  new Phaser.Geom.Rectangle(1560, 650, 170, 170),
-  new Phaser.Geom.Rectangle(1900, 640, 180, 180),
-  new Phaser.Geom.Rectangle(1050, 120, 90, 150), // faro
+  new Phaser.Geom.Rectangle(150, 290, 345, 255), // escuela
+  new Phaser.Geom.Rectangle(780, 40, 170, 280), // faro
+  new Phaser.Geom.Rectangle(640, 225, 330, 160), // rocas de la colina
+  new Phaser.Geom.Rectangle(1250, 330, 190, 160), // casas de arriba
+  new Phaser.Geom.Rectangle(1460, 210, 200, 150),
+  new Phaser.Geom.Rectangle(1730, 250, 200, 150),
+  new Phaser.Geom.Rectangle(1450, 410, 175, 160),
+  new Phaser.Geom.Rectangle(1640, 400, 165, 170),
+  new Phaser.Geom.Rectangle(1890, 380, 200, 180),
+  new Phaser.Geom.Rectangle(1440, 600, 300, 195), // casas de abajo
+  new Phaser.Geom.Rectangle(1750, 610, 210, 180),
+  new Phaser.Geom.Rectangle(530, 650, 160, 60), // gradas
+  new Phaser.Geom.Rectangle(340, 860, 180, 60),
+  new Phaser.Geom.Rectangle(0, 860, 300, 200), // acantilado
 ]
-const FUENTE = new Phaser.Geom.Circle(LUGARES.plaza.x, LUGARES.plaza.y, 55)
+const FUENTE = new Phaser.Geom.Circle(LUGARES.plaza.x, LUGARES.plaza.y, 75)
 
 interface Interactivo {
   id: string
@@ -84,8 +97,7 @@ export class CiudadScene extends Phaser.Scene {
   private companero!: Phaser.GameObjects.Image
   private companeroEnSuelo = false
   private barca!: Phaser.GameObjects.Image
-  private faro!: Phaser.GameObjects.Image
-  private ventanas: Phaser.GameObjects.Rectangle[] = []
+  private fondoNoche!: Phaser.GameObjects.Image
   private eco: Phaser.GameObjects.Image | null = null
   private indicadorCeleste!: Phaser.GameObjects.Text
   private burbujas = new Map<string, Phaser.GameObjects.Text[]>()
@@ -104,6 +116,9 @@ export class CiudadScene extends Phaser.Scene {
   private ultimaPosicionAvisada = new Phaser.Math.Vector2()
   private ultimoAviso = 0
   private altoJugador = ALTO_JUGADOR
+  private ladoDeRodeo = 1
+  private mejorDistancia = Infinity
+  private sinAvance = 0
 
   constructor() {
     super('CiudadScene')
@@ -118,9 +133,11 @@ export class CiudadScene extends Phaser.Scene {
     if (!this.textures.exists('companero')) this.load.image('companero', IMAGENES[avatar.companero])
     if (!this.textures.exists('eco')) this.load.image('eco', IMAGENES.eco)
     if (!this.textures.exists('barca')) this.load.image('barca', BARCA)
-    svg('faro-ciudad-apagado', faroPequenoSvg(false))
-    svg('faro-ciudad-encendido', faroPequenoSvg(true))
-    for (const p of PERSONAS) svg(`persona-${p.id}`, personaSvg(p.ropa, p.piel, p.pelo))
+    this.load.image('ciudad-dia', FONDO_DIA)
+    this.load.image('ciudad-noche', FONDO_NOCHE)
+    for (const p of PERSONAS) {
+      if (!this.textures.exists(`persona-${p.id}`)) this.load.image(`persona-${p.id}`, `/personajes/persona-${p.id}.webp`)
+    }
   }
 
   create() {
@@ -131,22 +148,27 @@ export class CiudadScene extends Phaser.Scene {
     this.resueltos = (this.registry.get('resueltos') as string[]) ?? []
     this.faroEncendido = partida.faros.includes('vinculos')
     this.interactivos = []
-    this.ventanas = []
     this.burbujas.clear()
     this.eco = null
 
     const camara = this.cameras.main
     camara.setBounds(0, 0, CIUDAD.ancho, CIUDAD.alto)
 
-    this.dibujarCiudad()
+    // Fondo de día y, encima, el de noche con las ventanas encendidas (visible al encender el faro)
+    this.add.image(0, 0, 'ciudad-dia').setOrigin(0).setDisplaySize(CIUDAD.ancho, CIUDAD.alto).setDepth(0)
+    this.fondoNoche = this.add
+      .image(0, 0, 'ciudad-noche')
+      .setOrigin(0)
+      .setDisplaySize(CIUDAD.ancho, CIUDAD.alto)
+      .setDepth(0.5)
+      .setAlpha(this.faroEncendido ? 1 : 0)
+    this.etiqueta(430, 955, 'Barrio de la Cancha', 20)
+    this.etiqueta(1680, 175, 'Barrio de las Casas', 20)
+    this.etiqueta(1640, 1000, 'El Malecón', 20)
 
-    // --- Faro de la colina ---
-    this.faro = this.add
-      .image(LUGARES.faro.x, LUGARES.faro.y, this.faroEncendido ? 'faro-ciudad-encendido' : 'faro-ciudad-apagado')
-      .setScale(0.75)
-      .setDepth(profundidad(265))
-    this.agregarInteractivo('faro', 'faro_vinculos', this.faro, 130, false, LUGARES.puertaFaro.x, LUGARES.puertaFaro.y)
-    this.etiqueta(LUGARES.faro.x, 40, 'Faro de los Vínculos', 18)
+    // --- Faro de la colina: una zona invisible sobre su dibujo ---
+    const torre = this.add.zone(LUGARES.faro.x, LUGARES.faro.y, 150, 300)
+    this.agregarInteractivo('faro', 'faro_vinculos', torre, 150, false, LUGARES.puertaFaro.x, LUGARES.puertaFaro.y)
 
     // --- Personas ---
     for (const p of PERSONAS) {
@@ -187,12 +209,11 @@ export class CiudadScene extends Phaser.Scene {
     this.tweens.add({ targets: this.indicadorCeleste, y: this.indicadorCeleste.y - 8, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' })
 
     // --- Muelle y barca ---
-    this.barca = this.add.image(LUGARES.muelle.x - 70, ORILLA + 75, 'barca').setScale(0.45).setDepth(profundidad(ORILLA + 75))
+    this.barca = this.add.image(LUGARES.muelle.x + 170, 1105, 'barca').setScale(0.45).setDepth(profundidad(1105))
     void vestirBarca(this, this.barca, velaActual())
     this.tweens.add({ targets: this.barca, angle: 2, duration: 1600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' })
     this.agregarInteractivo('muelle', 'muelle_vinculos', this.barca, 170, false, LUGARES.muelle.x, LUGARES.muelle.y)
 
-    if (this.faroEncendido) this.encenderVentanas(0)
     this.actualizarEco()
 
     // --- Jugador y compañero ---
@@ -256,7 +277,7 @@ export class CiudadScene extends Phaser.Scene {
         return
       }
       const y = Math.min(p.worldY, ORILLA - 5)
-      this.destino = new Phaser.Math.Vector2(p.worldX, y)
+      this.fijarDestino(p.worldX, y)
       this.marcarDestino(p.worldX, y)
     })
 
@@ -346,7 +367,7 @@ export class CiudadScene extends Phaser.Scene {
       } else {
         const angulo = Phaser.Math.Angle.Between(this.jugador.x, this.jugador.y, this.destino.x, this.destino.y)
         const avance = Math.min(VELOCIDAD * dt, distancia)
-        if (!this.mover(Math.cos(angulo) * avance, Math.sin(angulo) * avance)) this.destino = null
+        if (!this.caminarHacia(angulo, avance, distancia, dt)) this.destino = null
       }
     }
     this.jugador.setDepth(profundidad(this.jugador.y))
@@ -386,9 +407,40 @@ export class CiudadScene extends Phaser.Scene {
 
   // ¿Se puede caminar aquí? (los pies del jugador: fuera del mar, de los edificios y de la fuente)
   private libre(x: number, y: number) {
-    if (x < 70 || y < 90 || x > CIUDAD.ancho - 70 || y > ORILLA) return false
-    if (FUENTE.contains(x, y)) return false
+    if (x < 40 || y < 60 || x > CIUDAD.ancho - 40 || y > ORILLA) return false
+    if (!TIERRA.contains(x, y) || FUENTE.contains(x, y)) return false
     return OBSTACULOS.every((r) => !r.contains(x, y))
+  }
+
+  // Caminar hacia donde se tocó: si algo estorba (la fuente, una casa), lo rodea
+  // siempre por el mismo lado, y se rinde si deja de acercarse.
+  private caminarHacia(angulo: number, avance: number, distancia: number, dt: number) {
+    if (distancia < this.mejorDistancia - 1) {
+      this.mejorDistancia = distancia
+      this.sinAvance = 0
+    } else if ((this.sinAvance += dt) > 6) {
+      return false
+    }
+    const giros = [25, 50, 75, 100, 125]
+    const intentos = [0, ...giros.map((g) => g * this.ladoDeRodeo), ...giros.map((g) => -g * this.ladoDeRodeo)]
+    for (const giro of intentos) {
+      const a = angulo + Phaser.Math.DegToRad(giro)
+      const dx = Math.cos(a) * avance
+      const dy = Math.sin(a) * avance
+      if (this.libre(this.jugador.x + dx, this.jugador.y + dy)) {
+        if (giro !== 0) this.ladoDeRodeo = Math.sign(giro)
+        if (dx !== 0) this.jugador.setFlipX(dx < 0)
+        this.jugador.setPosition(this.jugador.x + dx, this.jugador.y + dy)
+        return true
+      }
+    }
+    return false
+  }
+
+  private fijarDestino(x: number, y: number) {
+    this.destino = new Phaser.Math.Vector2(x, y)
+    this.mejorDistancia = Infinity
+    this.sinAvance = 0
   }
 
   private mover(dx: number, dy: number) {
@@ -416,96 +468,6 @@ export class CiudadScene extends Phaser.Scene {
     }
     if (!guardada || guardada.mundo !== MUNDO_CIUDAD) return LUGARES.inicio
     return this.libre(guardada.x, guardada.y) ? { x: guardada.x, y: guardada.y } : LUGARES.inicio
-  }
-
-  // ---------------- Dibujo provisional de la ciudad ----------------
-  private dibujarCiudad() {
-    const g = this.add.graphics().setDepth(1)
-    // Suelo, mar y malecón
-    g.fillStyle(0xe9dcc0, 1).fillRect(0, 0, CIUDAD.ancho, CIUDAD.alto)
-    g.fillStyle(Phaser.Display.Color.HexStringToColor(COLOR_MAR).color, 1).fillRect(0, ORILLA + 20, CIUDAD.ancho, CIUDAD.alto)
-    g.fillStyle(0xd5c4a1, 1).fillRect(0, 930, CIUDAD.ancho, ORILLA + 20 - 930)
-    g.lineStyle(4, 0x7b6a4a, 1).lineBetween(0, ORILLA + 20, CIUDAD.ancho, ORILLA + 20)
-    for (let x = 20; x < CIUDAD.ancho; x += 60) g.fillStyle(0x7b6a4a, 1).fillRect(x, ORILLA + 4, 6, 18)
-    // Olas
-    g.lineStyle(3, 0xffffff, 0.2)
-    const azar = new Phaser.Math.RandomDataGenerator(['vinculos'])
-    for (let i = 0; i < 30; i++) {
-      const x = azar.between(30, CIUDAD.ancho - 30)
-      const y = azar.between(ORILLA + 60, CIUDAD.alto - 20)
-      g.beginPath()
-      g.arc(x, y, 14, Phaser.Math.DegToRad(200), Phaser.Math.DegToRad(340))
-      g.strokePath()
-    }
-    // Calles: una avenida y la calle que baja de la colina al muelle
-    g.fillStyle(0xbfb8a8, 1).fillRect(70, 575, CIUDAD.ancho - 140, 80)
-    g.fillStyle(0xbfb8a8, 1).fillRect(1055, 300, 80, 640)
-    // Colina del faro
-    g.fillStyle(0x7dbb6a, 1).fillEllipse(LUGARES.faro.x, 230, 520, 230)
-    g.fillStyle(0x9bd18a, 1).fillEllipse(LUGARES.faro.x, 215, 380, 150)
-    // Plaza y fuente
-    g.fillStyle(0xd9c9a3, 1).fillCircle(LUGARES.plaza.x, LUGARES.plaza.y, 165)
-    g.fillStyle(0xbfa97a, 1).fillCircle(LUGARES.plaza.x, LUGARES.plaza.y, 60)
-    g.fillStyle(0x7fb3d5, 1).fillCircle(LUGARES.plaza.x, LUGARES.plaza.y, 48)
-    for (const [ax, ay] of [[-130, -100], [130, -100], [-140, 110], [140, 110]]) {
-      g.fillStyle(0x3d7d41, 1).fillCircle(LUGARES.plaza.x + ax, LUGARES.plaza.y + ay, 30)
-    }
-    this.etiqueta(LUGARES.plaza.x, LUGARES.plaza.y + 175, 'Plaza', 18)
-
-    // Barrio de la Cancha: escuela, cancha y gradas
-    g.fillStyle(0x58a55c, 1).fillRect(200, 380, 440, 170)
-    g.lineStyle(3, 0xffffff, 0.9).strokeRect(215, 395, 410, 140).lineBetween(420, 395, 420, 535)
-    g.strokeCircle(420, 465, 30)
-    g.fillStyle(0xa6acaf, 1).fillRect(200, 690, 440, 26).fillRect(200, 724, 440, 26)
-    this.edificio(160, 150, 380, 180, 0xf5cba7, 0xa93226, 6)
-    this.etiqueta(350, 110, 'Barrio de la Cancha', 20)
-
-    // Barrio de las Casas
-    const casas: [number, number, number, number, number][] = [
-      [1560, 170, 160, 190, 0xf9e79f],
-      [1745, 160, 160, 200, 0xaed6f1],
-      [1930, 175, 160, 185, 0xf5b7b1],
-      [1560, 650, 170, 170, 0xd2b4de],
-      [1900, 640, 180, 180, 0xa9dfbf],
-    ]
-    for (const [x, y, w, h, color] of casas) this.edificio(x, y, w, h, color, 0x8e4b2e, 2)
-    this.etiqueta(1825, 110, 'Barrio de las Casas', 20)
-
-    // Malecón: bancos y farolas
-    for (const x of [1350, 1650, 2000]) {
-      g.fillStyle(0x8b5a2b, 1).fillRect(x - 40, 955, 80, 14)
-    }
-    this.etiqueta(1680, 900, 'El Malecón', 20)
-
-    // Muelle
-    const m = this.add.graphics().setDepth(profundidad(ORILLA))
-    m.fillStyle(0x8b5a2b, 1).fillRect(LUGARES.muelle.x - 40, ORILLA - 10, 80, 140)
-    m.lineStyle(2, 0x5d3a1a, 1)
-    for (let y = ORILLA; y < ORILLA + 130; y += 18) m.lineBetween(LUGARES.muelle.x - 40, y, LUGARES.muelle.x + 40, y)
-  }
-
-  // Un edificio sencillo: fachada, techo y ventanas (que se encienden con el faro)
-  private edificio(x: number, y: number, w: number, h: number, fachada: number, techo: number, nVentanas: number) {
-    const g = this.add.graphics().setDepth(profundidad(y + h))
-    g.fillStyle(fachada, 1).fillRect(x, y + h * 0.3, w, h * 0.7)
-    g.lineStyle(3, 0x1c2833, 1).strokeRect(x, y + h * 0.3, w, h * 0.7)
-    g.fillStyle(techo, 1).fillTriangle(x - 10, y + h * 0.3, x + w + 10, y + h * 0.3, x + w / 2, y)
-    g.lineStyle(3, 0x1c2833, 1).strokeTriangle(x - 10, y + h * 0.3, x + w + 10, y + h * 0.3, x + w / 2, y)
-    g.fillStyle(0x6e4b2a, 1).fillRect(x + w / 2 - 16, y + h - 48, 32, 48)
-    const columnas = Math.max(1, Math.floor(nVentanas / 2))
-    const filas = nVentanas > 2 ? 2 : 1
-    for (let f = 0; f < filas; f++) {
-      for (let c = 0; c < columnas; c++) {
-        const vx = x + ((c + 0.5) * w) / columnas
-        const vy = y + h * 0.42 + f * 34
-        if (Math.abs(vx - (x + w / 2)) < 30 && f === filas - 1 && filas > 1) continue
-        const ventana = this.add
-          .rectangle(vx, vy, 24, 22, 0x5d6d7e)
-          .setStrokeStyle(2, 0x1c2833)
-          .setDepth(profundidad(y + h) + 0.01)
-        this.ventanas.push(ventana)
-      }
-    }
   }
 
   private etiqueta(x: number, y: number, texto: string, tamano: number) {
@@ -548,7 +510,7 @@ export class CiudadScene extends Phaser.Scene {
         let x = interactivo.x + lado * 80
         const y = Math.min(interactivo.y + 40, ORILLA - 5)
         if (!this.libre(x, y)) x = interactivo.x - lado * 80
-        this.destino = new Phaser.Math.Vector2(x, y)
+        this.fijarDestino(x, y)
         this.marcarDestino(x, y)
       }
     })
@@ -622,21 +584,11 @@ export class CiudadScene extends Phaser.Scene {
     }
   }
 
-  private encenderVentanas(duracion: number) {
-    this.ventanas.forEach((v, i) => {
-      if (duracion === 0) {
-        v.setFillStyle(0xffe082)
-        return
-      }
-      this.time.delayedCall(i * 60, () => v.setFillStyle(0xffe082))
-    })
-  }
-
   private encenderFaro() {
     if (this.faroEncendido) return
     this.faroEncendido = true
-    this.faro.setTexture('faro-ciudad-encendido')
-    this.encenderVentanas(1)
+    // Cae la noche y se encienden las ventanas de toda la ciudad
+    this.tweens.add({ targets: this.fondoNoche, alpha: 1, duration: 2000, ease: 'Sine.easeInOut' })
     this.indicadorCeleste.setVisible(true)
     EventBus.emit('faro-encendido', 'vinculos')
   }
