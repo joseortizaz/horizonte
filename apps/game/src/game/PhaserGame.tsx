@@ -5,6 +5,7 @@ import { ArchipielagoScene } from './scenes/ArchipielagoScene'
 import { CiudadScene } from './scenes/CiudadScene'
 import { BosqueScene } from './scenes/BosqueScene'
 import { MercadoScene } from './scenes/MercadoScene'
+import { CumbreScene } from './scenes/CumbreScene'
 import { COLOR_MAR, VISTA } from './arte/isla'
 import { cargarElemento, generarAvatarIlustrado } from '../avatar/ilustrado'
 import type { AvatarIlustrado } from '../avatar/ilustrado'
@@ -18,6 +19,7 @@ const ESCENA_DE_REGION: Record<string, Phaser.Types.Scenes.SceneType> = {
   vinculos: CiudadScene,
   pulso: BosqueScene,
   mareas: MercadoScene,
+  cumbre: CumbreScene,
 }
 
 function escenasEmpezandoPor(region: string) {

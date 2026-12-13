@@ -160,4 +160,5 @@ export const NOMBRES_INSIGNIAS: Record<string, string> = {
   empatia: 'Empatía',
   autocuidado: 'Autocuidado',
   prudencia: 'Prudencia',
+  proposito: 'Propósito',
 }

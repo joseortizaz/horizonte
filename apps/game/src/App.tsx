@@ -32,6 +32,9 @@ import type { TemaReto } from './pulso/pulso'
 import { CuatroMareas } from './mercado/CuatroMareas'
 import { MetaAhorro } from './mercado/MetaAhorro'
 import type { ResultadoSimulacion } from './mercado/mercado'
+import { RetoMirador } from './cumbre/RetoMirador'
+import { MiEscudo } from './cumbre/MiEscudo'
+import type { Mirador } from './cumbre/cumbre'
 import { cambiarVela } from './game/estado'
 import type { EvaluacionPendiente } from './evaluacion/Cuestionario'
 import './App.css'
@@ -84,6 +87,15 @@ const RESUELTOS: Record<string, string> = {
   'puesto:suerte': 'puesto_suerte',
   'puesto:cyber': 'puesto_cyber',
   simulacion: 'simulacion_hecha',
+  // Acto VI
+  'llegada-cumbre': 'llegada_cumbre_vista',
+  sol: 'conoce_a_sol',
+  'sol-despedida': 'insignia_proposito',
+  'eco-cumbre': 'eco_cumbre_resuelto',
+  'mirador:valores': 'mirador_valores',
+  'mirador:fortalezas': 'mirador_fortalezas',
+  'mirador:aporte': 'mirador_aporte',
+  'mirador:tormenta': 'mirador_tormenta',
 }
 
 // Escena de Phaser de cada región
@@ -93,6 +105,7 @@ const ESCENAS: Record<string, string> = {
   vinculos: 'CiudadScene',
   pulso: 'BosqueScene',
   mareas: 'MercadoScene',
+  cumbre: 'CumbreScene',
 }
 const ORIGEN_INSIGNIA: Record<string, string> = {
   raices: 'isla-raices',
@@ -100,6 +113,7 @@ const ORIGEN_INSIGNIA: Record<string, string> = {
   vinculos: 'ciudad-vinculos',
   pulso: 'bosque-pulso',
   mareas: 'mercado-mareas',
+  cumbre: 'cumbre-sentido',
 }
 const RUMBO: Record<string, string> = {
   raices: 'Rumbo a la Isla de las Raíces…',
@@ -107,6 +121,7 @@ const RUMBO: Record<string, string> = {
   vinculos: 'Rumbo a la Ciudad de los Vínculos…',
   pulso: 'Rumbo al Bosque del Pulso…',
   mareas: 'Rumbo al Mercado de las Mareas…',
+  cumbre: 'Rumbo a la Cumbre del Sentido…',
 }
 
 export default function App() {
@@ -236,7 +251,9 @@ function Juego({ session, avatar, partida, actual, guardar, onEditarPersonaje }:
 }) {
   const [faros, setFaros] = useState(partida.faros.length)
   const [mensaje, setMensaje] = useState(
-    partida.region === 'mareas'
+    partida.region === 'cumbre'
+      ? 'Sube por el sendero de la Cumbre del Sentido y para en cada mirador.'
+      : partida.region === 'mareas'
       ? 'Recorre el Mercado de las Mareas y visita sus puestos.'
       : partida.region === 'pulso'
       ? 'Recorre el Bosque del Pulso y recupera la energía de tu compañero.'
@@ -260,6 +277,7 @@ function Juego({ session, avatar, partida, actual, guardar, onEditarPersonaje }:
     n.fijarVariable('faro_vinculos_encendido', partida.faros.includes('vinculos'))
     n.fijarVariable('faro_pulso_encendido', partida.faros.includes('pulso'))
     n.fijarVariable('faro_mareas_encendido', partida.faros.includes('mareas'))
+    n.fijarVariable('faro_cumbre_encendido', partida.faros.includes('cumbre'))
     return n
   })
   // Lo que ya está resuelto en la isla, para que el juego no lo vuelva a mostrar
@@ -403,6 +421,38 @@ function Juego({ session, avatar, partida, actual, guardar, onEditarPersonaje }:
         return
       }
       EventBus.emit('hablar', 'faro_mareas_luz')
+    },
+    [narrativa]
+  )
+
+  // Acto VI: los retos de los miradores y el escudo del faro de la cumbre
+  const [mirador, setMirador] = useState<Mirador | null>(null)
+  const miradorPendiente = useRef<Mirador | null>(null)
+  const [escudoAbierto, setEscudoAbierto] = useState(false)
+  const escudoPendiente = useRef(false)
+  const terminarMirador = useCallback(
+    (id: Mirador, paraHistoria: string | number | null) => {
+      setMirador(null)
+      EventBus.emit('reanudar')
+      if (paraHistoria === null) return // salió sin terminar: puede volver a intentarlo
+      const variable = { valores: 'valor_principal', fortalezas: 'fortaleza_principal', aporte: 'causa_principal', tormenta: 'reencuadres' }[id]
+      narrativa.fijarVariable(variable, paraHistoria)
+      EventBus.emit('hablar', `cierre_${id}`)
+    },
+    [narrativa]
+  )
+  const terminarEscudo = useCallback(
+    (guardado: boolean, nivel: string) => {
+      setEscudoAbierto(false)
+      EventBus.emit('reanudar')
+      if (!guardado) return
+      narrativa.fijarVariable('escudo_hecho', true)
+      if (nivel === 'moderado' || nivel === 'alto') {
+        luzTrasApoyo.current = 'faro_cumbre_luz'
+        setApoyo(nivel)
+        return
+      }
+      EventBus.emit('hablar', 'faro_cumbre_luz')
     },
     [narrativa]
   )
@@ -586,6 +636,20 @@ function Juego({ session, avatar, partida, actual, guardar, onEditarPersonaje }:
           setMensaje('Sube al faro, al final del espigón, y ponte una meta de ahorro.')
         } else if (tipo === 'meta-ahorro') {
           metaPendiente.current = true
+        } else if (tipo === 'mision-sol') {
+          setMensaje('Habla con la guía de la mochila, en el embarcadero.')
+        } else if (tipo === 'mision-cumbre') {
+          setMensaje('Misión: sube por el sendero y para en los cuatro miradores (0 / 4).')
+        } else if (tipo === 'mirador') {
+          miradorPendiente.current = valor as Mirador
+        } else if (tipo === 'mirador-completado') {
+          EventBus.emit('resolver', `mirador:${valor}`)
+          const n = Number(narrativa.leerVariable('miradores') ?? 0)
+          setMensaje(n >= 4 ? 'Miradores: 4 / 4. ¡Sube al faro de la cima!' : `Miradores: ${n} / 4`)
+        } else if (tipo === 'escudo') {
+          escudoPendiente.current = true
+        } else if (tipo === 'fin-acto-6') {
+          setMensaje('Fin del Acto VI. Tu escudo está en la Bitácora.')
         } else if (tipo === 'fin-acto-5') {
           setMensaje('Fin del Acto V. Tu meta de ahorro está en el Diario y en la Bitácora.')
         } else if (tipo === 'fin-acto-4') {
@@ -625,6 +689,17 @@ function Juego({ session, avatar, partida, actual, guardar, onEditarPersonaje }:
       retoPendiente.current = null
       EventBus.emit('pausar')
       setReto(tema)
+    }
+    if (miradorPendiente.current) {
+      const id = miradorPendiente.current
+      miradorPendiente.current = null
+      EventBus.emit('pausar')
+      setMirador(id)
+    }
+    if (escudoPendiente.current) {
+      escudoPendiente.current = false
+      EventBus.emit('pausar')
+      setEscudoAbierto(true)
     }
     if (simulacionPendiente.current) {
       simulacionPendiente.current = false
@@ -689,6 +764,9 @@ function Juego({ session, avatar, partida, actual, guardar, onEditarPersonaje }:
       if (id === 'oficios') {
         narrativa.fijarVariable('faro_oficios_encendido', true)
         setMensaje('¡El Faro de los Oficios brilla! Cuéntaselo a Brisa, en el muelle.')
+      } else if (id === 'cumbre') {
+        narrativa.fijarVariable('faro_cumbre_encendido', true)
+        setMensaje('¡El Faro de la Cumbre brilla! Baja a contárselo a Sol, en el embarcadero.')
       } else if (id === 'mareas') {
         narrativa.fijarVariable('faro_mareas_encendido', true)
         setMensaje('¡El Faro de las Mareas brilla! Cuéntaselo a Doña Perla, en su puesto de pescado.')
@@ -715,6 +793,10 @@ function Juego({ session, avatar, partida, actual, guardar, onEditarPersonaje }:
       // Primera llegada al archipiélago: la escena de bienvenida empieza sola
       if (region === 'oficios') {
         if (!narrativa.leerVariable('llegada_oficios_vista')) window.setTimeout(() => alHablar('llegada_oficios'), 600)
+        return
+      }
+      if (region === 'cumbre') {
+        if (!narrativa.leerVariable('llegada_cumbre_vista')) window.setTimeout(() => alHablar('llegada_cumbre'), 600)
         return
       }
       if (region === 'mareas') {
@@ -843,6 +925,8 @@ function Juego({ session, avatar, partida, actual, guardar, onEditarPersonaje }:
       {habitoAbierto && <MiHabito onTerminar={terminarHabito} />}
       {simulacionAbierta && <CuatroMareas onTerminar={terminarSimulacion} />}
       {metaAbierta && <MetaAhorro onTerminar={terminarMeta} />}
+      {mirador && <RetoMirador mirador={mirador} onTerminar={terminarMirador} />}
+      {escudoAbierto && <MiEscudo onTerminar={terminarEscudo} />}
       {evaluacion && <Cuestionario evaluacion={evaluacion} onCerrar={cerrarEvaluacion} />}
       {apoyo && <PantallaApoyo nivel={apoyo} onCerrar={cerrarApoyo} />}
 

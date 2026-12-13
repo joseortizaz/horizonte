@@ -1175,6 +1175,8 @@ body:has(.panel) {
 .etapa-9 { background: #0b5345; }
 .etapa-10 { background: #d4ac0d; }
 .etapa-11 { background: #9a7d0a; }
+.etapa-12 { background: #5d6d7e; }
+.etapa-13 { background: #283747; }
 
 .panel-tabla-contenedor {
   overflow-x: auto;
@@ -2604,5 +2606,52 @@ body:has(.panel) {
 @media (max-width: 600px) {
   .mareas-cuentas {
     grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* ---------- Acto VI: Cumbre del Sentido ---------- */
+.cumbre-orden {
+  margin: 0 0 12px;
+  padding-left: 1.4em;
+  font-weight: bold;
+  color: #1f618d;
+}
+.cumbre-historia {
+  background: #fdf6e3;
+  border-left: 4px solid #d68910;
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.cumbre-lista li.principal {
+  font-weight: bold;
+  color: #1f618d;
+}
+.escudo-cuerpo {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+}
+.escudo-vista {
+  flex: 0 0 auto;
+}
+.escudo-opciones {
+  flex: 1;
+  min-width: 0;
+}
+.escudo-opciones input {
+  width: 100%;
+  box-sizing: border-box;
+}
+.mi-cumbre svg {
+  display: block;
+  margin: 0 auto 12px;
+}
+@media (max-width: 700px) {
+  .escudo-cuerpo {
+    flex-direction: column;
+    align-items: center;
+  }
+  .escudo-vista svg {
+    width: 180px;
   }
 }

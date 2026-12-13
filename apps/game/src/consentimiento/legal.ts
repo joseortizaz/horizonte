@@ -25,6 +25,7 @@ export const QUE_DATOS = [
   'Las personas con las que cuenta en distintas situaciones, marcadas solo por su rol (por ejemplo, «mamá» o «docente»), nunca con nombres. Solo las ve el joven.',
   'Tras unos retos de bienestar (sueño, calma, uso del celular), qué tan fácil le resulta cada cosa en su día a día y uno o dos hábitos que elige practicar. Solo los ve el joven.',
   'Una meta de ahorro que elige (para qué, cuánto y en cuántas semanas) y el resultado de un juego de manejo de dinero. No preguntamos cuánto dinero tiene el joven ni su familia. Solo lo ve el joven.',
+  'Los valores, fortalezas y causas que elige como suyos, una acción para aportar a otros y el lema de su escudo personal. Solo los ve el joven.',
   'Sus respuestas a un cuestionario breve y voluntario (al empezar, al terminar la primera isla y un mes después), que se usan sin su nombre para evaluar si el programa ayuda a los jóvenes.',
   'No pedimos dirección, cédula, fotos ni datos de pago. No hay chat con otras personas ni publicidad.',
   'De ti, como tutor: tu nombre, tu relación con el joven y un teléfono de contacto.',

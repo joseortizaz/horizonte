@@ -9,6 +9,7 @@ import { TIPOS, cargarTalleres, principales } from '../oficios/mapa'
 import { cargarRed, nombreRol } from '../vinculos/red'
 import { HABITOS, cargarPulso } from '../pulso/pulso'
 import { cargarMercado, formatoRD } from '../mercado/mercado'
+import { cargarCumbre, textoAccion } from '../cumbre/cumbre'
 
 interface Props {
   desbloqueado: boolean
@@ -192,6 +193,28 @@ function Recordatorios() {
         Recordarme por correo los sábados si tengo rutas sin revisar
       </label>
       {error && <p className="auth-error">No se pudo guardar el cambio. Revisa tu conexión.</p>}
+    </section>
+  )
+}
+
+// Después de la Cumbre del Sentido: Mayra sugiere la acción pequeña para aportar
+function SugerenciaCumbre({ metas, onTrazar }: { metas: Meta[]; onTrazar: (inicial: { area: Area; deseo: string }) => void }) {
+  const [accion, setAccion] = useState<string | null>(null)
+  const tieneRutaProposito = metas.some((m) => m.estado === 'activa' && m.area === 'proposito')
+
+  useEffect(() => {
+    if (tieneRutaProposito) return
+    void cargarCumbre().then((c) => setAccion(textoAccion(c?.accion ?? null)))
+  }, [tieneRutaProposito])
+
+  if (tieneRutaProposito || !accion) return null
+  return (
+    <section className="diario-sugerencia">
+      <strong>Una ruta que te sugiere Mayra</strong>
+      <p>Lo pequeño también deja huella. ¿Convertimos tu acción para aportar en una ruta de este mes?</p>
+      <button className="creador-guardar" onClick={() => onTrazar({ area: 'proposito', deseo: `${accion} este mes` })}>
+        Trazar esta ruta
+      </button>
     </section>
   )
 }
@@ -388,6 +411,15 @@ export function Diario({ desbloqueado, onCerrar, onInsignia, onCambio }: Props) 
               seguridad está en riesgo, una persona adulta del equipo lo leerá para poder ayudarte.
             </p>
 
+            {activas.length < 3 && (
+              <SugerenciaCumbre
+                metas={datos.metas}
+                onTrazar={(inicial) => {
+                  setInicialRuta(inicial)
+                  setTrazando(true)
+                }}
+              />
+            )}
             {activas.length < 3 && (
               <SugerenciaMercado
                 metas={datos.metas}

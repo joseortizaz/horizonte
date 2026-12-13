@@ -94,12 +94,30 @@ VAR respuesta_eco_mareas = ""    // aparentar | valor | esperar
 VAR meta_ahorro_hecha = false
 VAR insignia_prudencia = false
 
+// --- Acto VI: Cumbre del Sentido ---
+VAR llegada_cumbre_vista = false
+VAR conoce_a_sol = false
+VAR miradores = 0
+VAR mirador_valores = false
+VAR mirador_fortalezas = false
+VAR mirador_aporte = false
+VAR mirador_tormenta = false
+VAR valor_principal = ""         // lo pone el juego tras el reto de los valores (en palabras)
+VAR fortaleza_principal = ""     // lo pone el juego tras el reto de las fortalezas
+VAR causa_principal = ""         // lo pone el juego tras el reto del aporte
+VAR reencuadres = 0              // de 0 a 4: lo pone el juego tras el reto de la tormenta
+VAR eco_cumbre_resuelto = false
+VAR respuesta_eco_cumbre = ""    // rendirse | levantarse | aportar
+VAR escudo_hecho = false
+VAR insignia_proposito = false
+
 // --- Variables que el juego actualiza desde fuera ---
 VAR faro_encendido = false
 VAR faro_oficios_encendido = false
 VAR faro_vinculos_encendido = false
 VAR faro_pulso_encendido = false
 VAR faro_mareas_encendido = false
+VAR faro_cumbre_encendido = false
 VAR ultimo_disfrute = 0   // 1 a 4: cuánto disfrutó el último minijuego
 
 -> DONE
@@ -457,6 +475,8 @@ Tu brújula... ¡mira! La aguja empezó a moverse. # hablante: companero
     Sueltas la cuerda y remontas el río hacia los árboles altos. # evento: viajar:pulso
 + { faro_pulso_encendido } [Zarpar al Mercado de las Mareas.]
     Sueltas la cuerda y pones rumbo al puerto de los toldos de colores. # evento: viajar:mareas
++ { faro_mareas_encendido } [Zarpar a la Cumbre del Sentido.]
+    Sueltas la cuerda y pones rumbo a la montaña que asoma entre las nubes. # evento: viajar:cumbre
 + [Todavía no.]
     Aquí estaré cuando quieras. # hablante: companero
 - -> DONE
@@ -475,6 +495,8 @@ Tu brújula... ¡mira! La aguja empezó a moverse. # hablante: companero
     Pones rumbo al río que se pierde entre los árboles. # evento: viajar:pulso
 + { faro_pulso_encendido } [Ir al Mercado de las Mareas.]
     Pones rumbo al puerto de los toldos de colores. # evento: viajar:mareas
++ { faro_mareas_encendido } [Ir a la Cumbre del Sentido.]
+    Pones rumbo a la montaña que asoma entre las nubes. # evento: viajar:cumbre
 + [Seguir explorando el archipiélago.]
 - -> DONE
 
@@ -488,6 +510,8 @@ La barca espera amarrada al muelle del malecón. # hablante: companero
     Remontas el río hacia los árboles altos. # evento: viajar:pulso
 + { faro_pulso_encendido } [Ir al Mercado de las Mareas.]
     Pones rumbo al puerto de los toldos de colores. # evento: viajar:mareas
++ { faro_mareas_encendido } [Ir a la Cumbre del Sentido.]
+    Pones rumbo a la montaña que asoma entre las nubes. # evento: viajar:cumbre
 + [Seguir en la ciudad.]
 - -> DONE
 
@@ -505,11 +529,17 @@ La barca espera amarrada al muelle del malecón. # hablante: companero
     Pones rumbo a la costa. # evento: viajar:vinculos
 + { faro_pulso_encendido } [Ir al Mercado de las Mareas.]
     Bajas por el río hasta el mar. Al fondo, los toldos del mercado ondean con el viento. # evento: viajar:mareas
++ { faro_mareas_encendido } [Ir a la Cumbre del Sentido.]
+    Pones rumbo a la montaña que asoma entre las nubes. # evento: viajar:cumbre
 + [Seguir en el bosque.]
 - -> DONE
 
 === muelle_mareas ===
-La barca espera amarrada al muelle del mercado, subiendo y bajando con la marea. # hablante: companero
+{ faro_mareas_encendido:
+    La barca espera en el muelle. A lo lejos, una montaña altísima asoma entre las nubes. # hablante: companero
+- else:
+    La barca espera amarrada al muelle del mercado, subiendo y bajando con la marea. # hablante: companero
+}
 + [Volver a la Isla de las Raíces.]
     Pones rumbo a la isla. # evento: viajar:raices
 + [Ir al Archipiélago de los Oficios.]
@@ -518,7 +548,24 @@ La barca espera amarrada al muelle del mercado, subiendo y bajando con la marea.
     Pones rumbo a la costa. # evento: viajar:vinculos
 + [Ir al Bosque del Pulso.]
     Remontas el río hacia los árboles altos. # evento: viajar:pulso
++ { faro_mareas_encendido } [Ir a la Cumbre del Sentido.]
+    Pones rumbo a la montaña que asoma entre las nubes. # evento: viajar:cumbre
 + [Seguir en el mercado.]
+- -> DONE
+
+=== muelle_cumbre ===
+La barca espera amarrada al embarcadero del lago, al pie de la montaña. # hablante: companero
++ [Volver a la Isla de las Raíces.]
+    Pones rumbo a la isla. # evento: viajar:raices
++ [Ir al Archipiélago de los Oficios.]
+    Pones rumbo a las islitas. # evento: viajar:oficios
++ [Ir a la Ciudad de los Vínculos.]
+    Pones rumbo a la costa. # evento: viajar:vinculos
++ [Ir al Bosque del Pulso.]
+    Remontas el río hacia los árboles altos. # evento: viajar:pulso
++ [Ir al Mercado de las Mareas.]
+    Pones rumbo al puerto de los toldos de colores. # evento: viajar:mareas
++ [Seguir en la montaña.]
 - -> DONE
 
 
@@ -1737,4 +1784,225 @@ Este faro se enciende con una meta. ¿Para qué te gustaría ahorrar tú? # habl
 La primera moneda cae en la alcancía de cristal y suena como una campana. La luz sube por la torre y se derrama sobre el mar. # evento: encender-faro
 ~ faro_mareas_encendido = true
 ¡Subió la marea! Vamos a contárselo a Doña Perla, en su puesto de pescado. # hablante: companero
+-> DONE
+
+
+// ======================================================
+//  ACTO VI — CUMBRE DEL SENTIDO
+//  Una montaña con cuatro miradores: valores, fortalezas, aporte a los demás
+//  y superar la adversidad. En cada uno hay una persona y un reto.
+//  En la cima, el faro se enciende con el escudo personal del joven.
+// ======================================================
+=== llegada_cumbre ===
+~ llegada_cumbre_vista = true
+La barca cruza un lago tranquilo. Delante se levanta una montaña tan alta que la cima se pierde entre las nubes.
+Un sendero sube en zigzag. Cada tanto, en una curva, hay un mirador con una bandera de color.
+¿Hasta allá arriba? Bueno... paso a paso. # hablante: companero
+En el embarcadero, una muchacha con mochila y botas de montaña te saluda con el bastón en alto. # evento: mision-sol
+-> DONE
+
+=== sol ===
+{ conoce_a_sol:
+    -> sol_reencuentro
+}
+~ conoce_a_sol = true
+¡Hola! Soy Sol, guía de montaña. Llevo a la gente hasta la Cumbre del Sentido. # hablante: Sol
+Dicen que desde la cima se ve todo tu camino: de dónde vienes, lo que llevas dentro y hacia dónde quieres ir. # hablante: Sol
+Pero para llegar hay que parar en los cuatro miradores. En cada uno te espera alguien con un reto. # hablante: Sol
+El de los Valores, el de las Fortalezas, el del Aporte y el de la Tormenta. Arriba, en el faro, vas a armar tu propio escudo con lo que encuentres. # hablante: Sol
+No es una carrera. Sube a tu ritmo. # hablante: Sol # evento: mision-cumbre
+-> DONE
+
+= sol_reencuentro
+{
+- faro_cumbre_encendido && not insignia_proposito:
+    -> sol_despedida
+- faro_cumbre_encendido:
+    Desde aquí abajo se ve brillar tu escudo en la cima. Vuelve cuando quieras mirar el paisaje. # hablante: Sol
+- miradores >= 4:
+    ¡Los cuatro miradores! Ya tienes todo lo que necesitas. Sube a la cima: tu escudo te espera. # hablante: Sol
+- miradores > 0:
+    Llevas {miradores} de cuatro miradores. Toma agua y sigue subiendo. # hablante: Sol
+- else:
+    El sendero empieza aquí mismo. Sigue las banderas de colores. # hablante: Sol
+}
+-> DONE
+
+= sol_despedida
+¡Lo lograste! Desde aquí se ve tu escudo brillando en la cima. # hablante: Sol
+Encontraste lo que te importa, lo que se te da bien, cómo quieres aportar y la fuerza para levantarte cuando te caes. # hablante: Sol
+~ insignia_proposito = true
+Eso tiene un nombre: propósito. No es una meta que se alcanza una vez; es una brújula que te acompaña. # hablante: Sol # evento: insignia:proposito
+Tu escudo quedó en tu Bitácora. Y desde la cima se ve un último puerto, allá en el horizonte... pero esa es otra historia. # hablante: Sol # evento: fin-acto-6
+-> DONE
+
+
+// ======================================================
+//  MIRADOR DE LOS VALORES
+// ======================================================
+=== clara ===
+{ mirador_valores:
+    Cuando tengas que decidir algo difícil, pregúntate: ¿qué haría alguien que vive según lo que le importa? # hablante: Doña Clara
+    -> DONE
+}
+En el primer mirador, una señora mayor con un sombrero de paja descansa en un banco. Tiene un cuaderno en las rodillas.
+Buenos días. Soy Clara. Fui maestra cuarenta años y todavía subo hasta aquí cada mañana. # hablante: Doña Clara
+¿Sabes qué aprendí? Que la gente que sabe lo que valora se pierde menos. Puede equivocarse, pero sabe cómo volver. # hablante: Doña Clara
+Los valores son como esas banderas del sendero: no son el camino, pero te dicen por dónde ir. # hablante: Doña Clara
+Te propongo algo: entre muchos valores, elige los que de verdad son tuyos. # hablante: Doña Clara # evento: mirador:valores
+-> DONE
+
+=== cierre_valores ===
+~ mirador_valores = true
+~ miradores += 1
+{ valor_principal != "":
+    Así que lo que más te importa es {valor_principal}. Qué bonito. Cuida ese valor: es tuyo. # hablante: Doña Clara
+}
+A veces vas a sentir que lo que haces no va con lo que valoras. Eso no te hace mala persona: es una señal para ajustar el rumbo. # hablante: Doña Clara
+-> cierre_mirador("valores")
+
+
+// ======================================================
+//  MIRADOR DE LAS FORTALEZAS
+// ======================================================
+=== tito ===
+{ mirador_fortalezas:
+    Cuando dudes de ti, acuérdate de tus fortalezas. Están ahí aunque no las veas. # hablante: Tito
+    -> DONE
+}
+En el segundo mirador, un muchacho con la ropa llena de pintura termina un mural sobre una roca enorme.
+¿Te gusta? Soy Tito. Pinto en estas rocas lo bueno que veo en la gente que sube. # hablante: Tito
+Mucha gente sabe decir enseguida lo que le sale mal. Pero cuando le preguntas qué se le da bien... se queda callada. # hablante: Tito
+Una fortaleza no es solo un talento, como cantar o jugar pelota. También es ser paciente, tener humor o no rendirte. # hablante: Tito
+A ver si las reconoces en otros... y después en ti. # hablante: Tito # evento: mirador:fortalezas
+-> DONE
+
+=== cierre_fortalezas ===
+~ mirador_fortalezas = true
+~ miradores += 1
+{ fortaleza_principal != "":
+    ¡Voy a pintar eso en la roca: {fortaleza_principal}! # hablante: Tito
+}
+Las fortalezas crecen cuando las usas. Esta semana, busca una ocasión para usar una de las tuyas a propósito. # hablante: Tito
+-> cierre_mirador("fortalezas")
+
+
+// ======================================================
+//  MIRADOR DEL APORTE
+// ======================================================
+=== mayra ===
+{ mirador_aporte:
+    Lo pequeño también cuenta. Un árbol, una ayuda, una palabra buena: todo deja huella. # hablante: Mayra
+    -> DONE
+}
+En el tercer mirador, una mujer con chaleco de voluntaria siembra arbolitos en la ladera.
+¡Ey! Soy Mayra. Hace años esta ladera se quedó pelada después de un incendio. Ahora sembramos cada sábado. # hablante: Mayra
+Te digo una cosa: ayudar a otros no solo le hace bien a quien recibe. A ti también te llena. # hablante: Mayra
+Y no hace falta ser millonario ni famoso para dejar huella. Se empieza por lo que tienes cerca. # hablante: Mayra
+¿Qué causas te mueven a ti? # hablante: Mayra # evento: mirador:aporte
+-> DONE
+
+=== cierre_aporte ===
+~ mirador_aporte = true
+~ miradores += 1
+{ causa_principal != "":
+    {causa_principal}... ¡eso necesita gente como tú! # hablante: Mayra
+}
+Anota tu acción pequeña. Una vez que empiezas, se vuelve costumbre. # hablante: Mayra
+-> cierre_mirador("aporte")
+
+
+// ======================================================
+//  MIRADOR DE LA TORMENTA — superar la adversidad
+// ======================================================
+=== kelvin ===
+{ mirador_tormenta:
+    Caerse no es el final de la carrera. Es parte de ella. # hablante: Kelvin
+    -> DONE
+}
+En el cuarto mirador sopla un viento fuerte. Un muchacho en una silla de ruedas deportiva da vueltas a la plataforma, entrenando.
+¡Epa! Soy Kelvin. Juego baloncesto en silla de ruedas. Aquí arriba entreno cuando hay viento: así me cuesta más. # hablante: Kelvin
+En la vida me he caído un montón: de la silla, en exámenes, en partidos que perdimos por un punto. # hablante: Kelvin
+Lo que aprendí es que no es lo que te pasa, sino lo que te dices después. Eso decide si te levantas. # hablante: Kelvin
+Vamos a practicar con unas tormentas. # hablante: Kelvin # evento: mirador:tormenta
+-> DONE
+
+=== cierre_tormenta ===
+~ mirador_tormenta = true
+~ miradores += 1
+{ reencuadres >= 3:
+    ¡Tienes cabeza de campeón! Cuando algo sale mal, sabes buscar la próxima jugada. # hablante: Kelvin
+- else:
+    No pasa nada si te cuesta. Levantarse también se entrena, como cualquier deporte. # hablante: Kelvin
+}
+Y si una tormenta te parece demasiado grande, no la pases sin ayuda: busca a alguien de tu red de apoyo. # hablante: Kelvin
+-> cierre_mirador("tormenta")
+
+
+// Final común de cada mirador
+=== cierre_mirador(id) ===
+{
+- miradores >= 4:
+    ¡Los cuatro miradores! Desde aquí ya se ve la cima. Vamos al faro. # hablante: companero # evento: mirador-completado:{id}
+- miradores == 3:
+    Tres miradores. ¡Ya casi tocamos las nubes! # hablante: companero # evento: mirador-completado:{id}
+- miradores == 2:
+    ¡Mitad de la montaña! Mira qué pequeño se ve el lago. # hablante: companero # evento: mirador-completado:{id}
+- else:
+    Primer mirador. ¡Qué vista! Sigamos subiendo. # hablante: companero # evento: mirador-completado:{id}
+}
+-> DONE
+
+
+// ======================================================
+//  EL ECO DE LA CUMBRE — "tú no tienes nada especial"
+//  Aparece en el sendero tras tres miradores.
+// ======================================================
+=== eco_cumbre ===
+Una nube baja se enreda en el sendero y toma forma.
+¿Propósito? Eso es para la gente importante. Tú no tienes nada especial. # hablante: Eco
+Y si te caes, mejor no lo vuelvas a intentar. Así no te equivocas más. # hablante: Eco
++ [Tal vez tiene razón. No soy nadie especial.]
+    ~ respuesta_eco_cumbre = "rendirse"
+    No hace falta ser "especial" para que tu vida tenga sentido. Basta con lo que tú valoras y lo que das. # hablante: companero
+    Y ya viste en los miradores: tienes fortalezas, aunque a veces no las veas. # hablante: companero
++ [Si me caigo, me levanto. Así se aprende.]
+    ~ respuesta_eco_cumbre = "levantarse"
+    ¡Eso! El que nunca se cae es porque nunca intentó nada. # hablante: companero
++ [Mi vida tiene sentido por lo que doy a otros, no por ser famoso.]
+    ~ respuesta_eco_cumbre = "aportar"
+    Exacto. El sentido no se encuentra en un aplauso; se construye cada día. # hablante: companero
+- El Eco repite "nada especial, nada especial"... pero el viento de la montaña lo deshace en hilachas.
+~ eco_cumbre_resuelto = true
+Este Eco quiere que te achiques. Ahora ya sabes reconocerlo. # hablante: companero # evento: ocultar:eco
+-> DONE
+
+
+// ======================================================
+//  EL FARO DE LA CUMBRE — en la cima
+//  Se enciende con el escudo personal del joven (pantalla aparte).
+// ======================================================
+=== faro_cumbre ===
+{ faro_cumbre_encendido:
+    El faro brilla en la cima. Desde aquí se ve todo el camino que recorriste. # hablante: companero
+    -> DONE
+}
+{ miradores < 4:
+    El faro está apagado. En la puerta hay cuatro huecos con forma de bandera. # hablante: companero
+    Sol dijo que primero hay que pasar por los cuatro miradores. Llevamos {miradores}. # hablante: companero
+    -> DONE
+}
+{ not eco_cumbre_resuelto:
+    Una nube rara se mueve en el sendero... Mejor resolver eso antes de entrar. # hablante: companero
+    -> DONE
+}
+Las cuatro banderas ondean en la puerta. Dentro, en la pared, hay un escudo en blanco esperando.
+Este faro se enciende con tu escudo: lo que valoras, lo que se te da bien, cómo quieres aportar y una frase que te guíe. # hablante: companero # evento: escudo
+-> DONE
+
+// Lo llama el juego cuando el jugador termina su escudo
+=== faro_cumbre_luz ===
+Tu escudo se ilumina en la pared. La luz sube por la torre y se derrama sobre las nubes. # evento: encender-faro
+~ faro_cumbre_encendido = true
+¡Mira! Desde aquí se ven todas las islas por las que pasamos. Vamos a contárselo a Sol, abajo en el embarcadero. # hablante: companero
 -> DONE
