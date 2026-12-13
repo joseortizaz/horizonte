@@ -141,10 +141,10 @@ export class CumbreScene extends Phaser.Scene {
     this.fondoEncendido = fondoExtendido(this, 'cumbre-encendido', CUMBRE.ancho, CUMBRE.alto)
       .setDepth(0.5)
       .setAlpha(this.faroEncendido ? 1 : 0)
-    this.etiqueta(1520, 930, 'Mirador de los Valores', 18)
-    this.etiqueta(920, 600, 'Mirador de las Fortalezas', 18)
-    this.etiqueta(1790, 640, 'Mirador del Aporte', 18)
-    this.etiqueta(1180, 470, 'Mirador de la Tormenta', 18)
+    this.etiqueta(1565, 640, 'Mirador de los Valores', 18)
+    this.etiqueta(930, 475, 'Mirador de las Fortalezas', 18)
+    this.etiqueta(1790, 355, 'Mirador del Aporte', 18)
+    this.etiqueta(1410, 235, 'Mirador de la Tormenta', 18)
 
     // --- Faro en la cima: una zona invisible sobre su dibujo ---
     const torre = this.add.zone(LUGARES.faro.x, LUGARES.faro.y, 100, 240)
