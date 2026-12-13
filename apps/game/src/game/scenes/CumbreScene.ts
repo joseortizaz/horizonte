@@ -8,7 +8,6 @@ import { fondoExtendido, limitarCamara } from '../arte/fondoExtendido'
 import type { Punto } from '../arte/rutas'
 import { BARCA, vestirBarca } from '../arte/barcaIlustrada'
 import { velaActual } from '../estado'
-import { personaSvg } from '../arte/barca'
 import type { Avatar } from '../../avatar/tipos'
 import type { Partida, Posicion } from '../../partida/tipos'
 
@@ -16,10 +15,10 @@ import type { Partida, Posicion } from '../../partida/tipos'
 //  Acto VI — Cumbre del Sentido
 //  Una montaña con un sendero en zigzag: el embarcadero del lago (Sol, la guía),
 //  cuatro miradores (Valores, Fortalezas, Aporte y Tormenta) y el faro en la cima.
-//  Arte provisional dibujado hasta tener las ilustraciones.
+//  Fondo ilustrado (con neblina y al amanecer) y máscara de lo caminable.
 // ======================================================
 
-export const CUMBRE = { ancho: 2190, alto: 1095 }
+export const CUMBRE = { ancho: 2555, alto: 1095 }
 export const MUNDO_CUMBRE = 50 // marca de las posiciones guardadas en esta región
 
 const VELOCIDAD = 320
@@ -41,21 +40,21 @@ const PROF_ETIQUETA = 300
 const PROF_AVISO = 320
 
 const LUGARES = {
-  inicio: { x: 560, y: 960 }, // en el embarcadero, al llegar
-  muelle: { x: 400, y: 985 },
-  faro: { x: 1765, y: 140 },
-  puertaFaro: { x: 1690, y: 290 },
-  eco: { x: 1250, y: 600 },
+  inicio: { x: 790, y: 915 }, // junto al embarcadero, al llegar
+  muelle: { x: 730, y: 960 },
+  faro: { x: 1640, y: 160 },
+  puertaFaro: { x: 1630, y: 285 },
+  eco: { x: 1400, y: 600 },
 }
 
 // Gente de la montaña. `mirador` = el tema de su reto (null = la guía).
-// Mientras llegan las ilustraciones, cada persona es una figura sencilla con sus colores.
+// `alto` = altura en el juego (Kelvin va sentado en su silla).
 const PERSONAS = [
-  { id: 'sol', nombre: 'Sol', x: 680, y: 935, mirador: null, ropa: '#e67e22', piel: '#c68a5e', pelo: '#2c1a0e' },
-  { id: 'clara', nombre: 'Doña Clara', x: 1090, y: 885, mirador: 'valores', ropa: '#2e86c1', piel: '#a0522d', pelo: '#d5d8dc' },
-  { id: 'tito', nombre: 'Tito', x: 1880, y: 725, mirador: 'fortalezas', ropa: '#f5b041', piel: '#8a5530', pelo: '#1c1c1c' },
-  { id: 'mayra', nombre: 'Mayra', x: 980, y: 565, mirador: 'aporte', ropa: '#27ae60', piel: '#d49a6a', pelo: '#4a2c17' },
-  { id: 'kelvin', nombre: 'Kelvin', x: 1140, y: 390, mirador: 'tormenta', ropa: '#8e44ad', piel: '#5e3a1e', pelo: '#1c1c1c' },
+  { id: 'sol', nombre: 'Sol', x: 900, y: 880, mirador: null, alto: ALTO_PERSONA },
+  { id: 'clara', nombre: 'Doña Clara', x: 1470, y: 825, mirador: 'valores', alto: ALTO_PERSONA },
+  { id: 'tito', nombre: 'Tito', x: 1060, y: 655, mirador: 'fortalezas', alto: ALTO_PERSONA },
+  { id: 'mayra', nombre: 'Mayra', x: 1665, y: 555, mirador: 'aporte', alto: ALTO_PERSONA },
+  { id: 'kelvin', nombre: 'Kelvin', x: 1290, y: 400, mirador: 'tormenta', alto: 105 },
 ] as const
 
 interface Interactivo {
@@ -115,7 +114,9 @@ export class CumbreScene extends Phaser.Scene {
     this.load.image('cumbre-apagado', FONDO_APAGADO)
     this.load.image('cumbre-encendido', FONDO_ENCENDIDO)
     if (!this.textures.exists('cumbre-caminable')) this.load.image('cumbre-caminable', MASCARA)
-    for (const p of PERSONAS) svg(`montana-${p.id}`, personaSvg(p.ropa, p.piel, p.pelo))
+    for (const p of PERSONAS) {
+      if (!this.textures.exists(`montana-${p.id}`)) this.load.image(`montana-${p.id}`, `/personajes/montana-${p.id}.webp`)
+    }
   }
 
   create() {
@@ -140,25 +141,25 @@ export class CumbreScene extends Phaser.Scene {
     this.fondoEncendido = fondoExtendido(this, 'cumbre-encendido', CUMBRE.ancho, CUMBRE.alto)
       .setDepth(0.5)
       .setAlpha(this.faroEncendido ? 1 : 0)
-    this.etiqueta(1050, 1000, 'Mirador de los Valores', 18)
-    this.etiqueta(1850, 830, 'Mirador de las Fortalezas', 18)
-    this.etiqueta(760, 600, 'Mirador del Aporte', 18)
-    this.etiqueta(1100, 470, 'Mirador de la Tormenta', 18)
+    this.etiqueta(1520, 930, 'Mirador de los Valores', 18)
+    this.etiqueta(920, 600, 'Mirador de las Fortalezas', 18)
+    this.etiqueta(1790, 640, 'Mirador del Aporte', 18)
+    this.etiqueta(1180, 470, 'Mirador de la Tormenta', 18)
 
     // --- Faro en la cima: una zona invisible sobre su dibujo ---
-    const torre = this.add.zone(LUGARES.faro.x, LUGARES.faro.y, 90, 220)
+    const torre = this.add.zone(LUGARES.faro.x, LUGARES.faro.y, 100, 240)
     this.agregarInteractivo('faro', 'faro_cumbre', torre, 160, false, LUGARES.puertaFaro.x, LUGARES.puertaFaro.y)
 
     // --- Personas ---
     for (const p of PERSONAS) {
       const figura = this.add.image(p.x, p.y, `montana-${p.id}`).setOrigin(0.5, 1)
-      figura.setScale(ALTO_PERSONA / figura.height).setDepth(profundidad(p.y))
+      figura.setScale(p.alto / figura.height).setDepth(profundidad(p.y))
       this.add.text(p.x, p.y + 4, p.nombre, this.estiloEtiqueta(15)).setOrigin(0.5, 0).setDepth(PROF_ETIQUETA)
       this.agregarInteractivo(p.id, p.id, figura, 120, false, p.x, p.y - 40)
       if (p.mirador && !this.resueltos.includes(`mirador:${p.mirador}`)) {
         // Una burbuja de "…" sobre quienes todavía tienen algo que contarte
         const burbuja = this.add
-          .text(p.x + 26, p.y - ALTO_PERSONA - 6, '…', {
+          .text(p.x + 26, p.y - p.alto - 6, '…', {
             fontFamily: 'sans-serif',
             fontSize: '26px',
             fontStyle: 'bold',
@@ -188,7 +189,7 @@ export class CumbreScene extends Phaser.Scene {
     this.tweens.add({ targets: this.indicadorSol, y: this.indicadorSol.y - 8, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' })
 
     // --- Muelle y barca ---
-    this.barca = this.add.image(230, 1030, 'barca').setScale(0.45).setDepth(profundidad(1030))
+    this.barca = this.add.image(600, 1030, 'barca').setScale(0.45).setDepth(profundidad(1030))
     void vestirBarca(this, this.barca, velaActual())
     this.tweens.add({ targets: this.barca, angle: 2, duration: 1600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' })
     this.agregarInteractivo('muelle', 'muelle_cumbre', this.barca, 170, false, LUGARES.muelle.x, LUGARES.muelle.y)
