@@ -40,25 +40,26 @@ const PROF_ETIQUETA = 300
 const PROF_AVISO = 320
 
 const LUGARES = {
-  inicio: { x: 300, y: 900 }, // en el malecón, junto al embarcadero de llegada
-  muelle: { x: 230, y: 990 },
-  faro: { x: 2410, y: 170 },
-  puertaFaro: { x: 2405, y: 330 },
-  eco: { x: 1470, y: 880 }, // junto a la rampa del barco
+  inicio: { x: 520, y: 955 }, // en el embarcadero de llegada
+  muelle: { x: 600, y: 975 },
+  faro: { x: 2117, y: 250 },
+  puertaFaro: { x: 2117, y: 395 },
+  eco: { x: 1500, y: 825 }, // junto a la rampa del barco
 }
 
 // Gente del puerto. `muelle` = el tema de su reto (null = la guía).
 const PERSONAS = [
-  { id: 'aurora', nombre: 'Capitana Aurora', x: 1150, y: 840, muelle: null, alto: ALTO_PERSONA },
-  { id: 'leandro', nombre: 'Leandro', x: 400, y: 480, muelle: 'vision', alto: ALTO_PERSONA },
-  { id: 'isabel', nombre: 'Doña Isabel', x: 780, y: 480, muelle: 'metas', alto: ALTO_PERSONA },
-  { id: 'gabo', nombre: 'Gabo', x: 1830, y: 480, muelle: 'vientos', alto: ALTO_PERSONA },
-  { id: 'yeni', nombre: 'Yeni', x: 2130, y: 480, muelle: 'oportunidades', alto: ALTO_PERSONA },
+  { id: 'aurora', nombre: 'Capitana Aurora', x: 1090, y: 830, muelle: null, alto: ALTO_PERSONA },
+  { id: 'leandro', nombre: 'Leandro', x: 500, y: 510, muelle: 'vision', alto: ALTO_PERSONA },
+  { id: 'isabel', nombre: 'Doña Isabel', x: 748, y: 510, muelle: 'metas', alto: ALTO_PERSONA },
+  { id: 'gabo', nombre: 'Gabo', x: 1706, y: 510, muelle: 'vientos', alto: ALTO_PERSONA },
+  { id: 'yeni', nombre: 'Yeni', x: 1942, y: 510, muelle: 'oportunidades', alto: ALTO_PERSONA },
 ] as const
 
 // El barco del astillero: la quilla está desde el principio; cada muelle añade una pieza.
-// Todas las capas tienen el mismo lienzo (600 × 520) y se apilan en el mismo punto.
-const BARCO = { x: 1300, y: 775, escala: 0.85 }
+// Todas las capas tienen el mismo lienzo (1000 × 900) y se apilan en el mismo punto.
+// El casco tapa la quilla: cuando aparece, la quilla se retira.
+const BARCO = { x: 1290, y: 805, escala: 0.58 }
 const PIEZAS: Record<string, string> = { vision: 'vela', metas: 'casco', vientos: 'timon', oportunidades: 'brujula' }
 const ORDEN_CAPAS = ['quilla', 'casco', 'vela', 'timon', 'brujula']
 
@@ -151,11 +152,11 @@ export class MananaScene extends Phaser.Scene {
     this.fondoEncendido = fondoExtendido(this, 'manana-encendido', MANANA.ancho, MANANA.alto)
       .setDepth(0.5)
       .setAlpha(this.faroEncendido ? 1 : 0)
-    this.etiqueta(400, 650, 'Muelle de la\nVisión', 18)
-    this.etiqueta(780, 650, 'Muelle de\nlas Metas', 18)
-    this.etiqueta(1830, 650, 'Muelle de\nlos Vientos', 18)
-    this.etiqueta(2130, 650, 'Muelle de las\nOportunidades', 18)
-    this.etiqueta(1300, 330, 'Astillero', 20)
+    this.etiqueta(410, 575, 'Muelle de la\nVisión', 18)
+    this.etiqueta(678, 575, 'Muelle de\nlas Metas', 18)
+    this.etiqueta(1759, 575, 'Muelle de\nlos Vientos', 18)
+    this.etiqueta(2027, 575, 'Muelle de las\nOportunidades', 18)
+    this.etiqueta(1290, 885, 'Astillero', 20)
 
     // --- El barco en la rampa ---
     ORDEN_CAPAS.forEach((capa, i) => {
@@ -165,12 +166,12 @@ export class MananaScene extends Phaser.Scene {
         .setScale(BARCO.escala)
         .setDepth(profundidad(BARCO.y - 80) + i * 0.01)
       const muelle = Object.keys(PIEZAS).find((m) => PIEZAS[m] === capa)
-      pieza.setVisible(!muelle || this.resueltos.includes(`muelle:${muelle}`))
+      pieza.setVisible(capa === 'quilla' ? !this.resueltos.includes('muelle:metas') : !muelle || this.resueltos.includes(`muelle:${muelle}`))
       this.piezas.set(capa, pieza)
     })
 
     // --- Faro al final del rompeolas: una zona invisible sobre su dibujo ---
-    const torre = this.add.zone(LUGARES.faro.x, LUGARES.faro.y, 100, 280)
+    const torre = this.add.zone(LUGARES.faro.x, LUGARES.faro.y, 110, 300)
     this.agregarInteractivo('faro', 'faro_manana', torre, 160, false, LUGARES.puertaFaro.x, LUGARES.puertaFaro.y)
 
     // --- Personas ---
@@ -212,7 +213,7 @@ export class MananaScene extends Phaser.Scene {
     this.tweens.add({ targets: this.indicadorGuia, y: this.indicadorGuia.y - 8, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' })
 
     // --- Muelle y barca ---
-    this.barca = this.add.image(190, 1045, 'barca').setScale(0.45).setDepth(profundidad(1045))
+    this.barca = this.add.image(640, 1050, 'barca').setScale(0.45).setDepth(profundidad(1050))
     void vestirBarca(this, this.barca, velaActual())
     this.tweens.add({ targets: this.barca, angle: 2, duration: 1600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' })
     this.agregarInteractivo('muelle', 'muelle_manana', this.barca, 170, false, LUGARES.muelle.x, LUGARES.muelle.y)
@@ -604,7 +605,11 @@ export class MananaScene extends Phaser.Scene {
     if (!pieza || pieza.visible) return
     pieza.setVisible(true).setAlpha(0).setScale(BARCO.escala * 1.15)
     this.tweens.add({ targets: pieza, alpha: 1, scale: BARCO.escala, duration: 900, ease: 'Back.easeOut' })
-    const destello = this.add.circle(BARCO.x, BARCO.y - 220, 40, 0xfff3b0, 0.8).setDepth(PROF_ETIQUETA - 2)
+    const quilla = this.piezas.get('quilla')
+    if (capa === 'casco' && quilla) {
+      this.tweens.add({ targets: quilla, alpha: 0, duration: 900, onComplete: () => quilla.setVisible(false) })
+    }
+    const destello = this.add.circle(BARCO.x, BARCO.y - 250, 40, 0xfff3b0, 0.8).setDepth(PROF_ETIQUETA - 2)
     this.tweens.add({ targets: destello, scale: 5, alpha: 0, duration: 900, onComplete: () => destello.destroy() })
   }
 

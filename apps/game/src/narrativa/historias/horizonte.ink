@@ -2159,7 +2159,7 @@ Una meta clara es como una tabla bien clavada: sabes qué es, para cuándo y por
     Si cambia el viento, cambias el rumbo. Pero no sueltas el timón. # hablante: Gabo
     -> DONE
 }
-Sentado en un barril, un pescador viejo remienda una red. Tiene las manos llenas de cicatrices de cuerda.
+Un pescador viejo enrolla una cuerda gruesa. Tiene las manos llenas de cicatrices de cuerda.
 Soy Gabo. Llevo cincuenta años en el mar y te digo algo: ningún viaje sale como uno lo planea. # hablante: Gabo
 El que sabe navegar no es el que nunca encuentra tormentas, sino el que tiene un plan cuando llegan. # hablante: Gabo
 A ver qué harías tú si el viento cambia. # hablante: Gabo # evento: muelle:vientos
@@ -2181,7 +2181,7 @@ Un plan B no es rendirse con el plan A. Es tener otro camino para llegar al mism
     Pregunta, investiga y toca puertas. Las oportunidades no siempre se anuncian solas. # hablante: Yeni
     -> DONE
 }
-En un quiosco lleno de folletos, una muchacha con un gafete de orientadora te saluda.
+Al final del muelle, una muchacha con un gafete de orientadora reparte folletos y te saluda.
 ¡Hola! Soy Yeni, orientadora. Mucha gente cree que las oportunidades son cuestión de suerte. # hablante: Yeni
 Pero la mayoría están ahí: cursos técnicos, becas, programas de empleo... solo que hay que saber dónde buscarlas. # hablante: Yeni
 Vamos a armar tu brújula: para cada necesidad, ¿a dónde acudirías? # hablante: Yeni # evento: muelle:oportunidades
