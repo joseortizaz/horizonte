@@ -7,6 +7,8 @@ import { MiRed } from '../vinculos/MiRed'
 import { MiPulso } from '../pulso/MiPulso'
 import { MiMercado } from '../mercado/MiMercado'
 import { MiCumbre } from '../cumbre/MiCumbre'
+import { MiPuerto } from '../manana/MiPuerto'
+import { MiProyecto } from '../manana/MiProyecto'
 import { UnirseAGrupo } from './UnirseAGrupo'
 import { NotaPagina } from './NotaPagina'
 import { PantallaApoyo } from '../riesgo/PantallaApoyo'
@@ -30,6 +32,7 @@ export function Bitacora({ userId, nombre, leer, faros, onCerrar }: Props) {
   const [insignias, setInsignias] = useState<Insignia[]>([])
   const [notas, setNotas] = useState<Record<string, string> | null>(null)
   const [apoyo, setApoyo] = useState<'moderado' | 'alto' | null>(null)
+  const [proyecto, setProyecto] = useState(false)
   const recuerdos = Number(leer('recuerdos') ?? 0)
   const descubiertas = secciones.filter((s) => s.descubierta).length
 
@@ -62,13 +65,14 @@ export function Bitacora({ userId, nombre, leer, faros, onCerrar }: Props) {
   // Cerrar con Escape
   useEffect(() => {
     const alPulsar = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !apoyo) onCerrar()
+      if (e.key === 'Escape' && !apoyo && !proyecto) onCerrar()
     }
     window.addEventListener('keydown', alPulsar)
     return () => window.removeEventListener('keydown', alPulsar)
-  }, [onCerrar, apoyo])
+  }, [onCerrar, apoyo, proyecto])
 
   return (
+    <>
     <div className="bitacora-fondo" role="dialog" aria-label="Bitácora">
       <article className="bitacora">
         <header className="bitacora-cabecera">
@@ -141,6 +145,7 @@ export function Bitacora({ userId, nombre, leer, faros, onCerrar }: Props) {
         <MiPulso />
         <MiMercado />
         <MiCumbre />
+        <MiPuerto onVerProyecto={() => setProyecto(true)} />
 
         <section className="bitacora-insignias">
           <h2>Mis insignias</h2>
@@ -172,5 +177,7 @@ export function Bitacora({ userId, nombre, leer, faros, onCerrar }: Props) {
       </article>
       {apoyo && <PantallaApoyo nivel={apoyo} onCerrar={() => setApoyo(null)} />}
     </div>
+    {proyecto && <MiProyecto userId={userId} nombre={nombre} leer={leer} onCerrar={() => setProyecto(false)} />}
+    </>
   )
 }

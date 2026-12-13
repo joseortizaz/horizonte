@@ -1177,6 +1177,8 @@ body:has(.panel) {
 .etapa-11 { background: #9a7d0a; }
 .etapa-12 { background: #5d6d7e; }
 .etapa-13 { background: #283747; }
+.etapa-14 { background: #ca6f1e; }
+.etapa-15 { background: #1d8348; }
 
 .panel-tabla-contenedor {
   overflow-x: auto;
@@ -2653,5 +2655,276 @@ body:has(.panel) {
   }
   .escudo-vista svg {
     width: 180px;
+  }
+}
+
+/* ---------- Acto VII: Puerto del Mañana ---------- */
+.manana-texto {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid #b9c4cc;
+}
+.manana-pistas {
+  margin: 4px 0 12px;
+  padding-left: 20px;
+  color: #4d5b66;
+}
+.manana-meta {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+.manana-meta input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px;
+  font: inherit;
+}
+.opciones-columna {
+  flex-direction: column;
+  align-items: stretch;
+}
+.opciones-columna .opcion {
+  text-align: left;
+}
+.opcion.elegida {
+  background: #fdebd0;
+  border-color: #ca6f1e;
+}
+.manana-comentario {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fdf2e9;
+  border-left: 4px solid #ca6f1e;
+}
+.manana-comentario.bien {
+  background: #e9f7ef;
+  border-left-color: #1d8348;
+}
+.catalejo {
+  width: 120px;
+  height: 120px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  border: 10px solid #b7950b;
+  background: radial-gradient(circle at 50% 60%, #f9e79f, #f5b041 45%, #5dade2 46%, #1f618d);
+  display: grid;
+  place-items: center;
+  font-weight: bold;
+  color: #ffffff;
+  text-shadow: 0 1px 3px #000;
+}
+.catalejo-diez {
+  background: radial-gradient(circle at 50% 70%, #fdebd0, #f5b041 35%, #85c1e9 36%, #1a5276);
+}
+.casco-vista {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 220px;
+  margin: 12px auto;
+}
+.casco-vista .tabla {
+  height: 12px;
+  border-radius: 6px;
+  border: 1px dashed #a0522d;
+}
+.casco-vista .tabla.puesta {
+  background: #a0522d;
+}
+.manana-recursos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.recurso {
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  padding: 10px;
+  border-radius: 8px;
+  border: 2px solid #d5dbdb;
+  background: #ffffff;
+  font: inherit;
+  cursor: pointer;
+}
+.recurso.activo {
+  border-color: #1f618d;
+  background: #eaf2f8;
+}
+.recurso span {
+  font-size: 0.9em;
+  color: #4d5b66;
+}
+.carta-papel {
+  background: #fffaf0;
+  border: 1px solid #e5d3b3;
+  font-family: Georgia, 'Times New Roman', serif;
+  line-height: 1.6;
+}
+.carta-leida {
+  margin: 12px 0;
+  padding: 16px;
+  white-space: pre-wrap;
+  border-radius: 8px;
+}
+.carta-sellada {
+  margin: 12px 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #eaf2f8;
+}
+
+/* Ceremonia de los siete faros */
+.ceremonia {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow-y: auto;
+  padding: 24px 16px;
+  color: #ffffff;
+  text-align: center;
+  background: linear-gradient(#0b1d33, #1b3a5c 55%, #e59866);
+  font-family: system-ui, sans-serif;
+}
+.ceremonia h1 {
+  margin: 8px 0 20px;
+}
+.ceremonia-faros {
+  list-style: none;
+  padding: 0;
+  margin: 0 auto;
+  max-width: 1100px;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 10px;
+}
+.ceremonia-faros li {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  opacity: 0.35;
+  transition: opacity 0.8s;
+}
+.ceremonia-faros li.encendido {
+  opacity: 1;
+}
+.ceremonia-faro {
+  position: relative;
+  width: 26px;
+  height: 70px;
+  background: repeating-linear-gradient(#ffffff 0 14px, #c0392b 14px 28px);
+  clip-path: polygon(20% 0, 80% 0, 100% 100%, 0 100%);
+}
+.ceremonia-luz {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #f9e79f;
+  transform: translate(-50%, -50%);
+}
+.encendido .ceremonia-faro {
+  clip-path: none;
+  background: none;
+}
+.encendido .ceremonia-faro::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(#ffffff 0 14px, #c0392b 14px 28px);
+  clip-path: polygon(20% 0, 80% 0, 100% 100%, 0 100%);
+}
+.encendido .ceremonia-luz {
+  box-shadow: 0 0 30px 18px #f9e79f;
+  animation: ceremonia-brillo 2s ease-in-out infinite;
+}
+@keyframes ceremonia-brillo {
+  50% { box-shadow: 0 0 44px 26px #f8c471; }
+}
+.ceremonia-faros img {
+  height: 110px;
+  max-width: 100%;
+  object-fit: contain;
+}
+.ceremonia-faros small,
+.ceremonia-faros em {
+  font-size: 0.75em;
+}
+.ceremonia-faros em {
+  color: #f9e79f;
+}
+.ceremonia-final {
+  max-width: 640px;
+  margin: 24px auto 0;
+  animation: ceremonia-aparecer 1s ease-out;
+}
+.ceremonia-final .red-navegacion {
+  justify-content: center;
+}
+@keyframes ceremonia-aparecer {
+  from { opacity: 0; transform: translateY(12px); }
+}
+@media (max-width: 720px) {
+  .ceremonia-faros {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Mi Proyecto de Vida (pantalla e impresión) */
+.proyecto-fondo {
+  z-index: 70;
+}
+.mi-proyecto .proyecto-bloque {
+  margin: 18px 0;
+  padding-top: 10px;
+  border-top: 2px solid #1f618d;
+}
+.mi-proyecto h2 {
+  color: #1f618d;
+}
+.mi-proyecto h3 {
+  margin: 8px 0 2px;
+  font-size: 1em;
+}
+.proyecto-columnas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.proyecto-item {
+  break-inside: avoid;
+}
+.proyecto-etiquetas {
+  font-weight: bold;
+  color: #ca6f1e;
+}
+.proyecto-tabla {
+  width: 100%;
+  border-collapse: collapse;
+}
+.proyecto-tabla th,
+.proyecto-tabla td {
+  text-align: left;
+  vertical-align: top;
+  padding: 6px 8px;
+  border-bottom: 1px solid #d5dbdb;
+}
+.proyecto-tabla th {
+  width: 30%;
+  color: #4d5b66;
+}
+@media print {
+  body:has(.proyecto-fondo) .bitacora-fondo:not(.proyecto-fondo) {
+    display: none;
+  }
+  .proyecto-fondo .bitacora-acciones {
+    display: none;
   }
 }

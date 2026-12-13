@@ -111,6 +111,19 @@ VAR respuesta_eco_cumbre = ""    // rendirse | levantarse | aportar
 VAR escudo_hecho = false
 VAR insignia_proposito = false
 
+// --- Acto VII: Puerto del Mañana ---
+VAR llegada_manana_vista = false
+VAR conoce_a_aurora = false
+VAR piezas = 0
+VAR pieza_vela = false
+VAR pieza_casco = false
+VAR pieza_timon = false
+VAR pieza_brujula = false
+VAR eco_manana_resuelto = false
+VAR respuesta_eco_manana = ""    // azar | construir | pedir
+VAR carta_escrita = false
+VAR insignia_vision = false
+
 // --- Variables que el juego actualiza desde fuera ---
 VAR faro_encendido = false
 VAR faro_oficios_encendido = false
@@ -118,6 +131,7 @@ VAR faro_vinculos_encendido = false
 VAR faro_pulso_encendido = false
 VAR faro_mareas_encendido = false
 VAR faro_cumbre_encendido = false
+VAR faro_manana_encendido = false
 VAR ultimo_disfrute = 0   // 1 a 4: cuánto disfrutó el último minijuego
 
 -> DONE
@@ -477,6 +491,8 @@ Tu brújula... ¡mira! La aguja empezó a moverse. # hablante: companero
     Sueltas la cuerda y pones rumbo al puerto de los toldos de colores. # evento: viajar:mareas
 + { faro_mareas_encendido } [Zarpar a la Cumbre del Sentido.]
     Sueltas la cuerda y pones rumbo a la montaña que asoma entre las nubes. # evento: viajar:cumbre
++ { faro_cumbre_encendido } [Zarpar al Puerto del Mañana.]
+    Pones rumbo al puerto del amanecer, donde se construyen los barcos. # evento: viajar:manana
 + [Todavía no.]
     Aquí estaré cuando quieras. # hablante: companero
 - -> DONE
@@ -497,6 +513,8 @@ Tu brújula... ¡mira! La aguja empezó a moverse. # hablante: companero
     Pones rumbo al puerto de los toldos de colores. # evento: viajar:mareas
 + { faro_mareas_encendido } [Ir a la Cumbre del Sentido.]
     Pones rumbo a la montaña que asoma entre las nubes. # evento: viajar:cumbre
++ { faro_cumbre_encendido } [Ir al Puerto del Mañana.]
+    Pones rumbo al puerto del amanecer, donde se construyen los barcos. # evento: viajar:manana
 + [Seguir explorando el archipiélago.]
 - -> DONE
 
@@ -512,6 +530,8 @@ La barca espera amarrada al muelle del malecón. # hablante: companero
     Pones rumbo al puerto de los toldos de colores. # evento: viajar:mareas
 + { faro_mareas_encendido } [Ir a la Cumbre del Sentido.]
     Pones rumbo a la montaña que asoma entre las nubes. # evento: viajar:cumbre
++ { faro_cumbre_encendido } [Ir al Puerto del Mañana.]
+    Pones rumbo al puerto del amanecer, donde se construyen los barcos. # evento: viajar:manana
 + [Seguir en la ciudad.]
 - -> DONE
 
@@ -531,6 +551,8 @@ La barca espera amarrada al muelle del malecón. # hablante: companero
     Bajas por el río hasta el mar. Al fondo, los toldos del mercado ondean con el viento. # evento: viajar:mareas
 + { faro_mareas_encendido } [Ir a la Cumbre del Sentido.]
     Pones rumbo a la montaña que asoma entre las nubes. # evento: viajar:cumbre
++ { faro_cumbre_encendido } [Ir al Puerto del Mañana.]
+    Pones rumbo al puerto del amanecer, donde se construyen los barcos. # evento: viajar:manana
 + [Seguir en el bosque.]
 - -> DONE
 
@@ -550,11 +572,17 @@ La barca espera amarrada al muelle del malecón. # hablante: companero
     Remontas el río hacia los árboles altos. # evento: viajar:pulso
 + { faro_mareas_encendido } [Ir a la Cumbre del Sentido.]
     Pones rumbo a la montaña que asoma entre las nubes. # evento: viajar:cumbre
++ { faro_cumbre_encendido } [Ir al Puerto del Mañana.]
+    Pones rumbo al puerto del amanecer, donde se construyen los barcos. # evento: viajar:manana
 + [Seguir en el mercado.]
 - -> DONE
 
 === muelle_cumbre ===
-La barca espera amarrada al embarcadero del lago, al pie de la montaña. # hablante: companero
+{ faro_cumbre_encendido:
+    La barca espera en el embarcadero. Desde la cima se veía un último puerto, allá donde sale el sol. # hablante: companero
+- else:
+    La barca espera amarrada al embarcadero del lago, al pie de la montaña. # hablante: companero
+}
 + [Volver a la Isla de las Raíces.]
     Pones rumbo a la isla. # evento: viajar:raices
 + [Ir al Archipiélago de los Oficios.]
@@ -565,7 +593,26 @@ La barca espera amarrada al embarcadero del lago, al pie de la montaña. # habla
     Remontas el río hacia los árboles altos. # evento: viajar:pulso
 + [Ir al Mercado de las Mareas.]
     Pones rumbo al puerto de los toldos de colores. # evento: viajar:mareas
++ { faro_cumbre_encendido } [Ir al Puerto del Mañana.]
+    Pones rumbo al puerto del amanecer, donde se construyen los barcos. # evento: viajar:manana
 + [Seguir en la montaña.]
+- -> DONE
+
+=== muelle_manana ===
+La barca espera amarrada en el Puerto del Mañana, entre barcos nuevos que huelen a madera. # hablante: companero
++ [Volver a la Isla de las Raíces.]
+    Pones rumbo a la isla. # evento: viajar:raices
++ [Ir al Archipiélago de los Oficios.]
+    Pones rumbo a las islitas. # evento: viajar:oficios
++ [Ir a la Ciudad de los Vínculos.]
+    Pones rumbo a la costa. # evento: viajar:vinculos
++ [Ir al Bosque del Pulso.]
+    Remontas el río hacia los árboles altos. # evento: viajar:pulso
++ [Ir al Mercado de las Mareas.]
+    Pones rumbo al puerto de los toldos de colores. # evento: viajar:mareas
++ [Ir a la Cumbre del Sentido.]
+    Pones rumbo a la montaña que asoma entre las nubes. # evento: viajar:cumbre
++ [Seguir en el puerto.]
 - -> DONE
 
 
@@ -2005,4 +2052,214 @@ Este faro se enciende con tu escudo: lo que valoras, lo que se te da bien, cómo
 Tu escudo se ilumina en la pared. La luz sube por la torre y se derrama sobre las nubes. # evento: encender-faro
 ~ faro_cumbre_encendido = true
 ¡Mira! Desde aquí se ven todas las islas por las que pasamos. Vamos a contárselo a Sol, abajo en el embarcadero. # hablante: companero
+-> DONE
+
+
+// ======================================================
+//  ACTO VII — PUERTO DEL MAÑANA (cierre)
+//  Un astillero al amanecer. En cuatro muelles se consiguen las piezas del barco
+//  con el que el joven zarpará hacia su futuro: la vela (visión), el casco (metas),
+//  el timón (planes B) y la brújula (recursos y oportunidades).
+//  En el último faro escribe una carta a su yo futuro. Termina con la ceremonia
+//  de los siete faros y su Proyecto de Vida.
+// ======================================================
+=== llegada_manana ===
+~ llegada_manana_vista = true
+La barca entra en un puerto bañado por la luz del amanecer. Suenan martillos, sierras y gaviotas.
+En el centro, sobre una rampa de madera, hay un barco a medio construir: solo tiene la quilla, como el esqueleto de una ballena.
+¿Será para nosotros? # hablante: companero
+Una mujer con casco de obra y una llave inglesa al hombro te hace señas desde la rampa. # evento: mision-aurora
+-> DONE
+
+=== aurora ===
+{ conoce_a_aurora:
+    -> aurora_reencuentro
+}
+~ conoce_a_aurora = true
+¡Por fin llegas! Soy Aurora, maestra de este astillero. Llevo toda la vida construyendo barcos. # hablante: Capitana Aurora
+Este es el Puerto del Mañana. Aquí nadie recibe un barco hecho: cada quien construye el suyo, pieza por pieza. # hablante: Capitana Aurora
+Y ese de la rampa... es el tuyo. # hablante: Capitana Aurora
+Te faltan cuatro piezas. En cada muelle hay alguien que te ayudará a hacer una: la vela, el casco, el timón y la brújula. # hablante: Capitana Aurora
+Todo lo que aprendiste en tu viaje te va a servir. Ve, que la marea no espera. # hablante: Capitana Aurora # evento: mision-manana
+-> DONE
+
+= aurora_reencuentro
+{
+- faro_manana_encendido && not insignia_vision:
+    -> aurora_despedida
+- faro_manana_encendido:
+    Tu barco está listo. Cuando quieras, revisa tu Proyecto de Vida y tus rutas: el viaje sigue. # hablante: Capitana Aurora
+- piezas >= 4:
+    ¡El barco está completo! Sube al faro del rompeolas: falta una última cosa antes de zarpar. # hablante: Capitana Aurora
+- piezas > 0:
+    Llevas {piezas} de cuatro piezas. ¡Ya se ve la forma del barco! # hablante: Capitana Aurora
+- else:
+    Empieza por el muelle que quieras. Cada pieza es importante. # hablante: Capitana Aurora
+}
+-> DONE
+
+= aurora_despedida
+Mira tu barco: vela, casco, timón y brújula. Lo construiste tú. # hablante: Capitana Aurora
+Sabes hacia dónde quieres ir, qué metas te llevan, qué hacer si sopla en contra y a quién acudir. # hablante: Capitana Aurora
+~ insignia_vision = true
+Eso se llama visión de futuro: ver más allá del horizonte y trazar el rumbo para llegar. # hablante: Capitana Aurora # evento: insignia:vision
+Antes de que zarpes... mira hacia atrás. Hay alguien que quiere despedirte. # hablante: Capitana Aurora # evento: ceremonia
+-> DONE
+
+
+// ======================================================
+//  MUELLE DE LA VISIÓN — la vela
+// ======================================================
+=== leandro ===
+{ pieza_vela:
+    Cuando te pierdas, vuelve a mirar por el catalejo: tu visión sigue ahí. # hablante: Leandro
+    -> DONE
+}
+En la punta del muelle, un señor con un catalejo enorme mira el horizonte.
+Buenas. Soy Leandro, cartógrafo. Dibujo mapas de lugares a los que todavía nadie ha llegado. # hablante: Leandro
+Una vela sin viento no sirve. Y el viento de un barco es su visión: la imagen de a dónde quiere llegar. # hablante: Leandro
+Mira por el catalejo. ¿Cómo te imaginas dentro de cinco años? ¿Y dentro de diez? # hablante: Leandro # evento: muelle:vision
+-> DONE
+
+=== cierre_vision ===
+~ pieza_vela = true
+~ piezas += 1
+Esa imagen ya es tuya. Con ella cosí tu vela: mira cómo se infla con el viento. # hablante: Leandro
+Puede que la imagen cambie con los años, y está bien. Lo importante es tener hacia dónde mirar. # hablante: Leandro
+-> cierre_pieza("vision")
+
+
+// ======================================================
+//  MUELLE DE LAS METAS — el casco
+// ======================================================
+=== isabel ===
+{ pieza_casco:
+    Un casco firme se hace tabla por tabla. Igual tus metas: paso por paso. # hablante: Doña Isabel
+    -> DONE
+}
+Entre virutas de madera, una señora clava tablas con una precisión asombrosa.
+Soy Isabel, carpintera de ribera. Hago cascos de barco desde que tenía tu edad. # hablante: Doña Isabel
+El casco es lo que te mantiene a flote. Cada tabla es una meta: una en los estudios, otra en tu trabajo, otra en tus relaciones... # hablante: Doña Isabel
+Si solo pones tablas en un lado, el barco se ladea. Vamos a armar el tuyo con metas en distintas áreas de tu vida. # hablante: Doña Isabel # evento: muelle:metas
+-> DONE
+
+=== cierre_metas ===
+~ pieza_casco = true
+~ piezas += 1
+¡Mira ese casco! Tabla por tabla, bien firme. # hablante: Doña Isabel
+Una meta clara es como una tabla bien clavada: sabes qué es, para cuándo y por qué te importa. # hablante: Doña Isabel
+-> cierre_pieza("metas")
+
+
+// ======================================================
+//  MUELLE DE LOS VIENTOS — el timón (planes B)
+// ======================================================
+=== gabo ===
+{ pieza_timon:
+    Si cambia el viento, cambias el rumbo. Pero no sueltas el timón. # hablante: Gabo
+    -> DONE
+}
+Sentado en un barril, un pescador viejo remienda una red. Tiene las manos llenas de cicatrices de cuerda.
+Soy Gabo. Llevo cincuenta años en el mar y te digo algo: ningún viaje sale como uno lo planea. # hablante: Gabo
+El que sabe navegar no es el que nunca encuentra tormentas, sino el que tiene un plan cuando llegan. # hablante: Gabo
+A ver qué harías tú si el viento cambia. # hablante: Gabo # evento: muelle:vientos
+-> DONE
+
+=== cierre_vientos ===
+~ pieza_timon = true
+~ piezas += 1
+Ese es tu timón. Con él puedes cambiar de rumbo sin perder el destino. # hablante: Gabo
+Un plan B no es rendirse con el plan A. Es tener otro camino para llegar al mismo lugar. # hablante: Gabo
+-> cierre_pieza("vientos")
+
+
+// ======================================================
+//  MUELLE DE LAS OPORTUNIDADES — la brújula
+// ======================================================
+=== yeni ===
+{ pieza_brujula:
+    Pregunta, investiga y toca puertas. Las oportunidades no siempre se anuncian solas. # hablante: Yeni
+    -> DONE
+}
+En un quiosco lleno de folletos, una muchacha con un gafete de orientadora te saluda.
+¡Hola! Soy Yeni, orientadora. Mucha gente cree que las oportunidades son cuestión de suerte. # hablante: Yeni
+Pero la mayoría están ahí: cursos técnicos, becas, programas de empleo... solo que hay que saber dónde buscarlas. # hablante: Yeni
+Vamos a armar tu brújula: para cada necesidad, ¿a dónde acudirías? # hablante: Yeni # evento: muelle:oportunidades
+-> DONE
+
+=== cierre_oportunidades ===
+~ pieza_brujula = true
+~ piezas += 1
+¡Tu brújula ya apunta! Guarda esos lugares: los tienes en tu Bitácora. # hablante: Yeni
+Y recuerda: pedir información no compromete a nada. Preguntar es gratis. # hablante: Yeni
+-> cierre_pieza("oportunidades")
+
+
+// Final común de cada muelle: una pieza más en el barco
+=== cierre_pieza(id) ===
+{
+- piezas >= 4:
+    ¡El barco está completo! Vamos donde Aurora. # hablante: companero # evento: pieza-completada:{id}
+- piezas == 3:
+    Tres piezas. ¡Ya casi podemos zarpar! # hablante: companero # evento: pieza-completada:{id}
+- piezas == 2:
+    ¡Mitad del barco! Ya parece un barco de verdad. # hablante: companero # evento: pieza-completada:{id}
+- else:
+    ¡La primera pieza! Mira cómo brilla en la rampa. # hablante: companero # evento: pieza-completada:{id}
+}
+-> DONE
+
+
+// ======================================================
+//  EL ECO DEL MAÑANA — "el futuro no se planea"
+//  Aparece en el puerto tras tres piezas.
+// ======================================================
+=== eco_manana ===
+La bruma del amanecer se junta junto a la rampa y toma forma.
+¿Para qué planear? El futuro es pura suerte. Gente como tú no llega lejos. # hablante: Eco
+Mejor quédate en el puerto. Afuera solo hay tormentas. # hablante: Eco
++ [Tiene razón. ¿Para qué intentarlo si no depende de mí?]
+    ~ respuesta_eco_manana = "azar"
+    No todo depende de ti, es verdad. Pero mucho sí: lo que estudias, cómo te cuidas, a quién pides ayuda. # hablante: companero
+    Y eso que sí depende de ti puede cambiar mucho tu rumbo. # hablante: companero
++ [El futuro no se adivina: se construye, pieza por pieza.]
+    ~ respuesta_eco_manana = "construir"
+    ¡Como este barco! Nadie te lo dio hecho. # hablante: companero
++ [Si hay tormentas, tengo mi red y mis planes B.]
+    ~ respuesta_eco_manana = "pedir"
+    Eso. Nadie navega solo. # hablante: companero
+- El Eco repite "quédate, quédate"... pero el sol sale del todo y la bruma se evapora.
+~ eco_manana_resuelto = true
+Este fue el último Eco. Lo reconociste en cada isla y ya no te frena. # hablante: companero # evento: ocultar:eco
+-> DONE
+
+
+// ======================================================
+//  EL FARO DEL MAÑANA — en el rompeolas
+//  Antes de encenderlo, el joven escribe una carta a su yo futuro (pantalla aparte).
+// ======================================================
+=== faro_manana ===
+{ faro_manana_encendido:
+    El último faro brilla. Desde aquí se ven los siete, uno tras otro, como un camino de luz. # hablante: companero
+    -> DONE
+}
+{ piezas < 4:
+    El faro está apagado. En la puerta hay un dibujo de un barco con cuatro piezas en blanco. # hablante: companero
+    Aurora dijo que primero hay que completar el barco. Llevamos {piezas} de cuatro. # hablante: companero
+    -> DONE
+}
+{ not eco_manana_resuelto:
+    Algo se mueve en la bruma junto a la rampa... Mejor resolver eso antes de subir. # hablante: companero
+    -> DONE
+}
+La puerta se abre. Dentro, sobre una mesa, hay papel, una pluma y una botella de vidrio.
+Este faro se enciende con una carta. Una carta para ti... dentro de un año. # hablante: companero # evento: carta
+-> DONE
+
+// Lo llama el juego cuando el jugador termina su carta
+=== faro_manana_luz ===
+Metes la carta en la botella y la sellas. La luz sube por la torre... y a lo lejos, uno tras otro, responden los otros seis faros. # evento: encender-faro
+~ faro_manana_encendido = true
+~ carta_escrita = true
+¡Los siete faros! Vamos con Aurora, que el barco está listo. # hablante: companero
 -> DONE

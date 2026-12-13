@@ -35,6 +35,13 @@ import type { ResultadoSimulacion } from './mercado/mercado'
 import { RetoMirador } from './cumbre/RetoMirador'
 import { MiEscudo } from './cumbre/MiEscudo'
 import type { Mirador } from './cumbre/cumbre'
+import { RetoMuelle } from './manana/RetoMuelle'
+import { CartaFuturo } from './manana/CartaFuturo'
+import { CartaAbierta } from './manana/CartaAbierta'
+import { Ceremonia } from './manana/Ceremonia'
+import { MiProyecto } from './manana/MiProyecto'
+import { cargarCarta } from './manana/manana'
+import type { Carta, Muelle } from './manana/manana'
 import { cambiarVela } from './game/estado'
 import type { EvaluacionPendiente } from './evaluacion/Cuestionario'
 import './App.css'
@@ -96,6 +103,15 @@ const RESUELTOS: Record<string, string> = {
   'mirador:fortalezas': 'mirador_fortalezas',
   'mirador:aporte': 'mirador_aporte',
   'mirador:tormenta': 'mirador_tormenta',
+  // Acto VII
+  'llegada-manana': 'llegada_manana_vista',
+  aurora: 'conoce_a_aurora',
+  'aurora-despedida': 'insignia_vision',
+  'eco-manana': 'eco_manana_resuelto',
+  'muelle:vision': 'pieza_vela',
+  'muelle:metas': 'pieza_casco',
+  'muelle:vientos': 'pieza_timon',
+  'muelle:oportunidades': 'pieza_brujula',
 }
 
 // Escena de Phaser de cada región
@@ -106,6 +122,7 @@ const ESCENAS: Record<string, string> = {
   pulso: 'BosqueScene',
   mareas: 'MercadoScene',
   cumbre: 'CumbreScene',
+  manana: 'MananaScene',
 }
 const ORIGEN_INSIGNIA: Record<string, string> = {
   raices: 'isla-raices',
@@ -114,6 +131,7 @@ const ORIGEN_INSIGNIA: Record<string, string> = {
   pulso: 'bosque-pulso',
   mareas: 'mercado-mareas',
   cumbre: 'cumbre-sentido',
+  manana: 'puerto-manana',
 }
 const RUMBO: Record<string, string> = {
   raices: 'Rumbo a la Isla de las Raíces…',
@@ -122,6 +140,7 @@ const RUMBO: Record<string, string> = {
   pulso: 'Rumbo al Bosque del Pulso…',
   mareas: 'Rumbo al Mercado de las Mareas…',
   cumbre: 'Rumbo a la Cumbre del Sentido…',
+  manana: 'Rumbo al Puerto del Mañana…',
 }
 
 export default function App() {
@@ -251,7 +270,9 @@ function Juego({ session, avatar, partida, actual, guardar, onEditarPersonaje }:
 }) {
   const [faros, setFaros] = useState(partida.faros.length)
   const [mensaje, setMensaje] = useState(
-    partida.region === 'cumbre'
+    partida.region === 'manana'
+      ? 'Recorre los muelles del Puerto del Mañana y construye tu barco.'
+      : partida.region === 'cumbre'
       ? 'Sube por el sendero de la Cumbre del Sentido y para en cada mirador.'
       : partida.region === 'mareas'
       ? 'Recorre el Mercado de las Mareas y visita sus puestos.'
@@ -278,6 +299,7 @@ function Juego({ session, avatar, partida, actual, guardar, onEditarPersonaje }:
     n.fijarVariable('faro_pulso_encendido', partida.faros.includes('pulso'))
     n.fijarVariable('faro_mareas_encendido', partida.faros.includes('mareas'))
     n.fijarVariable('faro_cumbre_encendido', partida.faros.includes('cumbre'))
+    n.fijarVariable('faro_manana_encendido', partida.faros.includes('manana'))
     return n
   })
   // Lo que ya está resuelto en la isla, para que el juego no lo vuelva a mostrar
@@ -456,6 +478,76 @@ function Juego({ session, avatar, partida, actual, guardar, onEditarPersonaje }:
     },
     [narrativa]
   )
+
+  // Acto VII: los muelles del puerto, la carta del último faro, la ceremonia y el Proyecto de Vida
+  const [muelle, setMuelle] = useState<Muelle | null>(null)
+  const muellePendiente = useRef<Muelle | null>(null)
+  const [cartaAbierta, setCartaAbierta] = useState(false)
+  const cartaPendiente = useRef(false)
+  const [ceremoniaAbierta, setCeremoniaAbierta] = useState(false)
+  const ceremoniaPendiente = useRef(false)
+  const [proyectoAbierto, setProyectoAbierto] = useState(false)
+  const [cartaLlegada, setCartaLlegada] = useState<Carta | null>(null)
+  const terminarMuelle = useCallback((id: Muelle, nivel: string | null) => {
+    setMuelle(null)
+    EventBus.emit('reanudar')
+    if (nivel === null) return // salió sin terminar: puede volver a intentarlo
+    if (nivel === 'moderado' || nivel === 'alto') {
+      luzTrasApoyo.current = `cierre_${id}`
+      setApoyo(nivel)
+      return
+    }
+    EventBus.emit('hablar', `cierre_${id}`)
+  }, [])
+  const terminarCarta = useCallback((guardada: boolean, nivel: string) => {
+    setCartaAbierta(false)
+    EventBus.emit('reanudar')
+    if (!guardada) return
+    if (nivel === 'moderado' || nivel === 'alto') {
+      luzTrasApoyo.current = 'faro_manana_luz'
+      setApoyo(nivel)
+      return
+    }
+    EventBus.emit('hablar', 'faro_manana_luz')
+  }, [])
+  const cerrarCeremonia = useCallback((verProyecto: boolean) => {
+    setCeremoniaAbierta(false)
+    setMensaje('Fin del viaje. Tu Proyecto de Vida está en la Bitácora; tus rutas, en el Diario. ¡Buen rumbo!')
+    if (verProyecto) {
+      setProyectoAbierto(true)
+      return
+    }
+    EventBus.emit('reanudar')
+  }, [])
+  const cerrarProyecto = useCallback(() => {
+    setProyectoAbierto(false)
+    EventBus.emit('reanudar')
+  }, [])
+  // Un año después de escribirla, la carta llega a la orilla (una sola vez por dispositivo)
+  useEffect(() => {
+    void cargarCarta().then((c) => {
+      if (!c?.carta) return
+      const clave = `horizonte:carta-leida:${c.carta_fecha}`
+      try {
+        if (localStorage.getItem(clave)) return
+      } catch {
+        // sin almacenamiento: se muestra igual
+      }
+      EventBus.emit('pausar')
+      setCartaLlegada(c)
+    })
+  }, [])
+  const cerrarCartaLlegada = useCallback(() => {
+    if (cartaLlegada) {
+      try {
+        localStorage.setItem(`horizonte:carta-leida:${cartaLlegada.carta_fecha}`, '1')
+      } catch {
+        // sin almacenamiento: no pasa nada
+      }
+    }
+    setCartaLlegada(null)
+    EventBus.emit('reanudar')
+  }, [cartaLlegada])
 
   const [redAbierta, setRedAbierta] = useState(false)
   const redPendiente = useRef(false)
@@ -648,6 +740,20 @@ function Juego({ session, avatar, partida, actual, guardar, onEditarPersonaje }:
           setMensaje(n >= 4 ? 'Miradores: 4 / 4. ¡Sube al faro de la cima!' : `Miradores: ${n} / 4`)
         } else if (tipo === 'escudo') {
           escudoPendiente.current = true
+        } else if (tipo === 'mision-aurora') {
+          setMensaje('Habla con la mujer del casco amarillo, junto al barco del astillero.')
+        } else if (tipo === 'mision-manana') {
+          setMensaje('Misión: consigue las cuatro piezas de tu barco en los muelles (0 / 4).')
+        } else if (tipo === 'muelle') {
+          muellePendiente.current = valor as Muelle
+        } else if (tipo === 'pieza-completada') {
+          EventBus.emit('resolver', `muelle:${valor}`)
+          const n = Number(narrativa.leerVariable('piezas') ?? 0)
+          setMensaje(n >= 4 ? 'Piezas del barco: 4 / 4. ¡Habla con Aurora y sube al faro del rompeolas!' : `Piezas del barco: ${n} / 4`)
+        } else if (tipo === 'carta') {
+          cartaPendiente.current = true
+        } else if (tipo === 'ceremonia') {
+          ceremoniaPendiente.current = true
         } else if (tipo === 'fin-acto-6') {
           setMensaje('Fin del Acto VI. Tu escudo está en la Bitácora.')
         } else if (tipo === 'fin-acto-5') {
@@ -695,6 +801,22 @@ function Juego({ session, avatar, partida, actual, guardar, onEditarPersonaje }:
       miradorPendiente.current = null
       EventBus.emit('pausar')
       setMirador(id)
+    }
+    if (muellePendiente.current) {
+      const id = muellePendiente.current
+      muellePendiente.current = null
+      EventBus.emit('pausar')
+      setMuelle(id)
+    }
+    if (cartaPendiente.current) {
+      cartaPendiente.current = false
+      EventBus.emit('pausar')
+      setCartaAbierta(true)
+    }
+    if (ceremoniaPendiente.current) {
+      ceremoniaPendiente.current = false
+      EventBus.emit('pausar')
+      setCeremoniaAbierta(true)
     }
     if (escudoPendiente.current) {
       escudoPendiente.current = false
@@ -764,6 +886,9 @@ function Juego({ session, avatar, partida, actual, guardar, onEditarPersonaje }:
       if (id === 'oficios') {
         narrativa.fijarVariable('faro_oficios_encendido', true)
         setMensaje('¡El Faro de los Oficios brilla! Cuéntaselo a Brisa, en el muelle.')
+      } else if (id === 'manana') {
+        narrativa.fijarVariable('faro_manana_encendido', true)
+        setMensaje('¡Los siete faros brillan! Vuelve con Aurora, junto a tu barco.')
       } else if (id === 'cumbre') {
         narrativa.fijarVariable('faro_cumbre_encendido', true)
         setMensaje('¡El Faro de la Cumbre brilla! Baja a contárselo a Sol, en el embarcadero.')
@@ -793,6 +918,10 @@ function Juego({ session, avatar, partida, actual, guardar, onEditarPersonaje }:
       // Primera llegada al archipiélago: la escena de bienvenida empieza sola
       if (region === 'oficios') {
         if (!narrativa.leerVariable('llegada_oficios_vista')) window.setTimeout(() => alHablar('llegada_oficios'), 600)
+        return
+      }
+      if (region === 'manana') {
+        if (!narrativa.leerVariable('llegada_manana_vista')) window.setTimeout(() => alHablar('llegada_manana'), 600)
         return
       }
       if (region === 'cumbre') {
@@ -927,6 +1056,20 @@ function Juego({ session, avatar, partida, actual, guardar, onEditarPersonaje }:
       {metaAbierta && <MetaAhorro onTerminar={terminarMeta} />}
       {mirador && <RetoMirador mirador={mirador} onTerminar={terminarMirador} />}
       {escudoAbierto && <MiEscudo onTerminar={terminarEscudo} />}
+      {muelle && <RetoMuelle muelle={muelle} onTerminar={terminarMuelle} />}
+      {cartaAbierta && <CartaFuturo onTerminar={terminarCarta} />}
+      {ceremoniaAbierta && (
+        <Ceremonia nombre={nombre} onVerProyecto={() => cerrarCeremonia(true)} onCerrar={() => cerrarCeremonia(false)} />
+      )}
+      {proyectoAbierto && (
+        <MiProyecto
+          userId={session.user.id}
+          nombre={nombre}
+          leer={(variable) => narrativa.leerVariable(variable)}
+          onCerrar={cerrarProyecto}
+        />
+      )}
+      {cartaLlegada && <CartaAbierta carta={cartaLlegada} onCerrar={cerrarCartaLlegada} />}
       {evaluacion && <Cuestionario evaluacion={evaluacion} onCerrar={cerrarEvaluacion} />}
       {apoyo && <PantallaApoyo nivel={apoyo} onCerrar={cerrarApoyo} />}
 
