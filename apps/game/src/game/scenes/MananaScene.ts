@@ -178,12 +178,17 @@ export class MananaScene extends Phaser.Scene {
     for (const p of PERSONAS) {
       const figura = this.add.image(p.x, p.y, `puerto-${p.id}`).setOrigin(0.5, 1)
       figura.setScale(p.alto / figura.height).setDepth(profundidad(p.y))
-      this.add.text(p.x, p.y + 4, p.nombre, this.estiloEtiqueta(15)).setOrigin(0.5, 0).setDepth(PROF_ETIQUETA)
+      // En los muelles el nombre va sobre la cabeza (a sus pies tapa el muelle); Aurora lo lleva abajo
+      if (p.muelle) {
+        this.add.text(p.x, p.y - p.alto - 2, p.nombre, this.estiloEtiqueta(15)).setOrigin(0.5, 1).setDepth(PROF_ETIQUETA)
+      } else {
+        this.add.text(p.x, p.y + 4, p.nombre, this.estiloEtiqueta(15)).setOrigin(0.5, 0).setDepth(PROF_ETIQUETA)
+      }
       this.agregarInteractivo(p.id, p.id, figura, 120, false, p.x, p.y - 40)
       if (p.muelle && !this.resueltos.includes(`muelle:${p.muelle}`)) {
         // Una burbuja de "…" sobre quienes todavía tienen algo que contarte
         const burbuja = this.add
-          .text(p.x + 26, p.y - p.alto - 6, '…', {
+          .text(p.x + 26, p.y - p.alto - 38, '…', {
             fontFamily: 'sans-serif',
             fontSize: '26px',
             fontStyle: 'bold',
