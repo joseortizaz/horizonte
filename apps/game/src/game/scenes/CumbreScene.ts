@@ -44,7 +44,7 @@ const LUGARES = {
   muelle: { x: 730, y: 960 },
   faro: { x: 1640, y: 160 },
   puertaFaro: { x: 1630, y: 285 },
-  eco: { x: 1400, y: 600 },
+  eco: { x: 1440, y: 440 }, // en el sendero hacia el cuarto mirador
 }
 
 // Gente de la montaña. `mirador` = el tema de su reto (null = la guía).
