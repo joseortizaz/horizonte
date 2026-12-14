@@ -87,7 +87,7 @@ export const RECURSOS = [
   { id: 'empleo', nombre: 'Servicio Nacional de Empleo', detalle: 'Bolsa de empleo y orientación laboral del Ministerio de Trabajo.' },
   { id: 'primer-empleo', nombre: 'Pasantías y primer empleo', detalle: 'Pasantías del liceo o politécnico y programas para jóvenes sin experiencia.' },
   { id: 'orientador', nombre: 'Orientador escolar', detalle: 'Te ayuda a elegir carrera, buscar becas y resolver problemas en la escuela.' },
-  { id: 'emprender', nombre: 'Programas de emprendimiento', detalle: 'Cursos y acompañamiento para empezar un negocio, como los de INFOTEP.' },
+  { id: 'emprender', nombre: 'Programas de emprendimiento', detalle: 'Cursos, asesoría y acompañamiento para empezar un negocio, como los de INFOTEP y los Centros Mipymes del Ministerio de Industria, Comercio y Mipymes (MICM).' },
   { id: 'universidad', nombre: 'Admisiones y bienestar estudiantil', detalle: 'Las oficinas de la universidad informan sobre carreras, horarios, ayudas y becas internas.' },
   { id: 'red', nombre: 'Mi red de apoyo', detalle: 'Las personas de confianza que pusiste en tu red, en la Ciudad de los Vínculos.' },
 ] as const
