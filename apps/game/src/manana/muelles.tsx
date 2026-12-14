@@ -127,6 +127,8 @@ export function JuegoMetas({ onFin }: PropsMuelle) {
 }
 
 // ---------------- Muelle de los Vientos: si cambia el viento ----------------
+const MAX_PLAN_B = 800 // igual que en guardar_muelle_manana
+
 export function JuegoVientos({ onFin }: PropsMuelle) {
   const [indice, setIndice] = useState(0)
   const [elegida, setElegida] = useState<number | null>(null)
@@ -144,11 +146,13 @@ export function JuegoVientos({ onFin }: PropsMuelle) {
           className="manana-texto"
           value={plan}
           onChange={(e) => setPlan(e.target.value)}
-          maxLength={200}
-          rows={4}
+          maxLength={MAX_PLAN_B}
+          rows={6}
           placeholder="Si… no sale, entonces yo…"
         />
-        <p className="bitacora-nota">{plan.length} / 200</p>
+        <p className="bitacora-nota">
+          {plan.length} / {MAX_PLAN_B}
+        </p>
         <button className="creador-guardar" disabled={plan.trim().length < 3} onClick={() => onFin({ aciertos, plan_b: plan.trim() })}>
           Montar mi timón
         </button>

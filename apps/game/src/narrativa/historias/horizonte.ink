@@ -2212,10 +2212,10 @@ Y recuerda: pedir información no compromete a nada. Preguntar es gratis. # habl
 
 // ======================================================
 //  EL ECO DEL MAÑANA — "el futuro no se planea"
-//  Aparece en el puerto tras tres piezas.
+//  Aparece en el camino al rompeolas tras tres piezas.
 // ======================================================
 === eco_manana ===
-La bruma del amanecer se junta junto a la rampa y toma forma.
+La bruma del amanecer se junta en el camino al rompeolas y toma forma.
 ¿Para qué planear? El futuro es pura suerte. Gente como tú no llega lejos. # hablante: Eco
 Mejor quédate en el puerto. Afuera solo hay tormentas. # hablante: Eco
 + [Tiene razón. ¿Para qué intentarlo si no depende de mí?]
@@ -2249,7 +2249,7 @@ Este fue el último Eco. Lo reconociste en cada isla y ya no te frena. # hablant
     -> DONE
 }
 { not eco_manana_resuelto:
-    Algo se mueve en la bruma junto a la rampa... Mejor resolver eso antes de subir. # hablante: companero
+    Algo se movía en la bruma, en el camino al rompeolas... Mejor resolver eso antes de subir. # hablante: companero
     -> DONE
 }
 La puerta se abre. Dentro, sobre una mesa, hay papel, una pluma y una botella de vidrio.

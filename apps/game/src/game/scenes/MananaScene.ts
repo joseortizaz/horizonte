@@ -44,7 +44,7 @@ const LUGARES = {
   muelle: { x: 600, y: 975 },
   faro: { x: 2117, y: 250 },
   puertaFaro: { x: 2117, y: 395 },
-  eco: { x: 1500, y: 825 }, // junto a la rampa del barco
+  eco: { x: 1960, y: 700 }, // en el camino hacia el rompeolas
 }
 
 // Gente del puerto. `muelle` = el tema de su reto (null = la guía).
@@ -571,7 +571,7 @@ export class MananaScene extends Phaser.Scene {
     return Object.keys(PIEZAS).filter((m) => this.resueltos.includes(`muelle:${m}`)).length
   }
 
-  // El Eco aparece junto a la rampa cuando el barco ya tiene tres piezas
+  // El Eco aparece en el camino al rompeolas cuando el barco ya tiene tres piezas
   private actualizarEco() {
     if (this.eco || this.resueltos.includes('eco-manana') || this.faroEncendido || this.muellesHechos() < 3) return
     const { x, y } = LUGARES.eco
