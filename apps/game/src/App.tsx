@@ -133,6 +133,16 @@ const ORIGEN_INSIGNIA: Record<string, string> = {
   cumbre: 'cumbre-sentido',
   manana: 'puerto-manana',
 }
+// Al volver de visita a una región ya terminada (faro encendido e insignia de su guía)
+const VISITA: Record<string, { faro: string; insignia: string }> = {
+  raices: { faro: 'el Faro de las Raíces', insignia: 'insignia_autoconocimiento' },
+  oficios: { faro: 'el Faro de los Oficios', insignia: 'insignia_curiosidad' },
+  vinculos: { faro: 'el Faro de los Vínculos', insignia: 'insignia_empatia' },
+  pulso: { faro: 'el Faro del Pulso', insignia: 'insignia_autocuidado' },
+  mareas: { faro: 'el Faro de las Mareas', insignia: 'insignia_prudencia' },
+  cumbre: { faro: 'el Faro de la Cumbre', insignia: 'insignia_proposito' },
+  manana: { faro: 'el Faro del Mañana', insignia: 'insignia_vision' },
+}
 const RUMBO: Record<string, string> = {
   raices: 'Rumbo a la Isla de las Raíces…',
   oficios: 'Rumbo al Archipiélago de los Oficios…',
@@ -512,7 +522,8 @@ function Juego({ session, avatar, partida, actual, guardar, onEditarPersonaje }:
   }, [])
   const cerrarCeremonia = useCallback((verProyecto: boolean) => {
     setCeremoniaAbierta(false)
-    setMensaje('Fin del viaje. Tu Proyecto de Vida está en la Bitácora; tus rutas, en el Diario. ¡Buen rumbo!')
+    setMensaje('Fin del viaje. Tu Proyecto de Vida está en la Bitácora y tus rutas, en el Diario. Tu barca, en el embarcadero, te lleva a cualquier isla.')
+    EventBus.emit('resolver', 'aurora-despedida')
     if (verProyecto) {
       setProyectoAbierto(true)
       return
@@ -915,6 +926,15 @@ function Juego({ session, avatar, partida, actual, guardar, onEditarPersonaje }:
     // Primera vez en la isla: el prólogo empieza solo (antes, el cuestionario inicial si lo acepta).
     // En otras visitas, si hay un cuestionario pendiente, se ofrece al poco de llegar.
     const alEscenaLista = (region?: string) => {
+      // De visita en una región ya terminada: el mensaje no repite la misión
+      const visita = region ? VISITA[region] : undefined
+      if (visita && actual.current.faros.includes(region!) && narrativa.leerVariable(visita.insignia) === true) {
+        setMensaje(
+          region === 'manana'
+            ? 'Los siete faros brillan. Tu barca, en el embarcadero, te lleva a cualquier isla cuando quieras.'
+            : `Ya encendiste ${visita.faro}. Pasea, conversa con su gente o vuelve a tu barca para viajar a otra isla.`
+        )
+      }
       // Primera llegada al archipiélago: la escena de bienvenida empieza sola
       if (region === 'oficios') {
         if (!narrativa.leerVariable('llegada_oficios_vista')) window.setTimeout(() => alHablar('llegada_oficios'), 600)

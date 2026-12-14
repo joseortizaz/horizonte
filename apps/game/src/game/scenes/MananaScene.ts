@@ -63,6 +63,23 @@ const BARCO = { x: 1290, y: 805, escala: 0.58 }
 const PIEZAS: Record<string, string> = { vision: 'vela', metas: 'casco', vientos: 'timon', oportunidades: 'brujula' }
 const ORDEN_CAPAS = ['quilla', 'casco', 'vela', 'timon', 'brujula']
 
+// Si ya usó la barca del puerto después de la ceremonia, el "!" no vuelve a salir
+const CLAVE_BARCA = 'horizonte:barca-puerto-vista'
+function barcaVista() {
+  try {
+    return localStorage.getItem(CLAVE_BARCA) === '1'
+  } catch {
+    return false
+  }
+}
+function marcarBarcaVista() {
+  try {
+    localStorage.setItem(CLAVE_BARCA, '1')
+  } catch {
+    // sin almacenamiento: no pasa nada
+  }
+}
+
 interface Interactivo {
   id: string
   nudo: string
@@ -84,6 +101,7 @@ export class MananaScene extends Phaser.Scene {
   private ruta: Punto[] = [] // puntos que faltan para llegar a donde se tocó
   private eco: Phaser.GameObjects.Image | null = null
   private indicadorGuia!: Phaser.GameObjects.Text
+  private indicadorBarca!: Phaser.GameObjects.Text
   private burbujas = new Map<string, Phaser.GameObjects.Text[]>()
   private avisoInteractuar!: Phaser.GameObjects.Text
   private interactivos: Interactivo[] = []
@@ -222,6 +240,20 @@ export class MananaScene extends Phaser.Scene {
     void vestirBarca(this, this.barca, velaActual())
     this.tweens.add({ targets: this.barca, angle: 2, duration: 1600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' })
     this.agregarInteractivo('muelle', 'muelle_manana', this.barca, 170, false, LUGARES.muelle.x, LUGARES.muelle.y)
+    // Tras la ceremonia, un "!" sobre la barca recuerda que puede llevarle a las otras islas
+    this.indicadorBarca = this.add
+      .text(LUGARES.muelle.x + 40, LUGARES.muelle.y - 110, '!', {
+        fontFamily: 'sans-serif',
+        fontSize: '40px',
+        fontStyle: 'bold',
+        color: '#ffd54f',
+        stroke: '#1c2833',
+        strokeThickness: 6,
+      })
+      .setOrigin(0.5)
+      .setDepth(PROF_AVISO)
+      .setVisible(this.resueltos.includes('aurora-despedida') && !barcaVista())
+    this.tweens.add({ targets: this.indicadorBarca, y: this.indicadorBarca.y - 8, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' })
 
     this.actualizarEco()
 
@@ -551,6 +583,10 @@ export class MananaScene extends Phaser.Scene {
 
   private interactuar(i: Interactivo) {
     if (i.id === 'aurora') this.indicadorGuia.setVisible(false)
+    if (i.id === 'muelle' && this.indicadorBarca.visible) {
+      this.indicadorBarca.setVisible(false)
+      marcarBarcaVista()
+    }
     this.avisoInteractuar.setVisible(false)
     EventBus.emit('hablar', i.nudo)
   }
@@ -593,6 +629,9 @@ export class MananaScene extends Phaser.Scene {
       this.burbujas.delete(muelle)
       this.mostrarPieza(PIEZAS[muelle])
       this.actualizarEco()
+    } else if (id === 'aurora-despedida') {
+      this.indicadorGuia.setVisible(false)
+      if (!barcaVista()) this.indicadorBarca.setVisible(true)
     } else if (id === 'eco') {
       const i = this.interactivos.find((x) => x.id === 'eco')
       if (i && this.eco) {

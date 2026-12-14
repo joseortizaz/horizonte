@@ -2089,6 +2089,7 @@ Todo lo que aprendiste en tu viaje te va a servir. Ve, que la marea no espera. #
     -> aurora_despedida
 - faro_manana_encendido:
     Tu barco está listo. Cuando quieras, revisa tu Proyecto de Vida y tus rutas: el viaje sigue. # hablante: Capitana Aurora
+    Y si extrañas alguna isla, tu barca, en el embarcadero, te lleva a cualquiera de ellas. Su gente se alegrará de verte. # hablante: Capitana Aurora
 - piezas >= 4:
     ¡El barco está completo! Sube al faro del rompeolas: falta una última cosa antes de zarpar. # hablante: Capitana Aurora
 - piezas > 0:
@@ -2103,6 +2104,7 @@ Mira tu barco: vela, casco, timón y brújula. Lo construiste tú. # hablante: C
 Sabes hacia dónde quieres ir, qué metas te llevan, qué hacer si sopla en contra y a quién acudir. # hablante: Capitana Aurora
 ~ insignia_vision = true
 Eso se llama visión de futuro: ver más allá del horizonte y trazar el rumbo para llegar. # hablante: Capitana Aurora # evento: insignia:vision
+Y no olvides que tu barca, en el embarcadero, puede llevarte a cualquier isla cuando quieras. Las islas siguen ahí para ti. # hablante: Capitana Aurora
 Antes de que zarpes... mira hacia atrás. Hay alguien que quiere despedirte. # hablante: Capitana Aurora # evento: ceremonia
 -> DONE
 
