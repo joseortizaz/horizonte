@@ -7,6 +7,8 @@ export interface PropsMuelle {
 }
 
 // ---------------- Muelle de la Visión: el catalejo ----------------
+const MAX_VISION = 2000 // igual que en guardar_muelle_manana
+
 export function JuegoVision({ onFin }: PropsMuelle) {
   const [paso, setPaso] = useState(0)
   const [cinco, setCinco] = useState('')
@@ -29,11 +31,13 @@ export function JuegoVision({ onFin }: PropsMuelle) {
         className="manana-texto"
         value={texto}
         onChange={(e) => fijar(e.target.value)}
-        maxLength={200}
-        rows={4}
+        maxLength={MAX_VISION}
+        rows={9}
         placeholder={paso === 0 ? 'Dentro de cinco años…' : 'Dentro de diez años…'}
       />
-      <p className="bitacora-nota">{texto.length} / 200</p>
+      <p className="bitacora-nota">
+        {texto.length} / {MAX_VISION}
+      </p>
       <div className="red-navegacion">
         {paso === 1 && (
           <button className="opcion" onClick={() => setPaso(0)}>
